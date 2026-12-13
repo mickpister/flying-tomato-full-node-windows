@@ -1,0 +1,26 @@
+{
+  "about": "Shared leak-filter vectors. 'address' is the container's LEAK regex (server.mjs). 'phrase' is the phone's recovery-phrase gate (vault.ts phraseMaterial and SeedGate.blocked through LeakRule). 'wallet' is the wallet-file marker check (vault.ts assertClear and SeedGate.walletFile). Byte-identical in both repositories.",
+  "vectors": [
+    { "text": "hello there, see you at noon", "address": false, "phrase": false, "wallet": false },
+    { "text": "@alice", "address": false, "phrase": false, "wallet": false },
+    { "text": "call 5551000001", "address": false, "phrase": false, "wallet": false },
+    { "text": "meet at 203.0.113.7", "address": true, "phrase": false, "wallet": false },
+    { "text": "fe80::1", "address": true, "phrase": false, "wallet": false },
+    { "text": "2001:db8:0:0:0:0:2:1", "address": true, "phrase": false, "wallet": false },
+    { "text": "mailto:someone", "address": true, "phrase": false, "wallet": false },
+    { "text": "write to bob@example.com", "address": true, "phrase": false, "wallet": false },
+    { "text": "<?php echo 1;", "address": true, "phrase": false, "wallet": false },
+    { "text": "type: application/x-shockwave-flash", "address": true, "phrase": false, "wallet": false },
+    { "text": "arrest body century cradle dinosaur enough first glue idea language maximum nominee", "address": false, "phrase": true, "wallet": false },
+    { "text": "ARREST BODY CENTURY CRADLE DINOSAUR ENOUGH FIRST GLUE IDEA LANGUAGE MAXIMUM NOMINEE", "address": false, "phrase": true, "wallet": false },
+    { "text": "arrest,body,century,cradle,dinosaur,enough,first,glue,idea,language,maximum,nominee", "address": false, "phrase": true, "wallet": false },
+    { "text": "arrest\nbody\ncentury\ncradle\ndinosaur\nenough\nfirst\nglue\nidea\nlanguage\nmaximum\nnominee", "address": false, "phrase": true, "wallet": false },
+    { "text": "1. arrest 2. body 3. century 4. cradle 5. dinosaur 6. enough 7. first 8. glue 9. idea 10. language 11. maximum 12. nominee", "address": false, "phrase": true, "wallet": false },
+    { "text": "arrest a body a century a cradle a dinosaur a enough a first a glue a idea a language a maximum a nominee", "address": false, "phrase": true, "wallet": false },
+    { "text": "arrest body century cradle dinosaur enough first glue idea language maximum", "address": false, "phrase": false, "wallet": false },
+    { "text": "arrest body century cradle dinosaur enough zzzqx first glue idea language maximum nominee", "address": false, "phrase": false, "wallet": false },
+    { "text": "-----FLYING-TOMATO-WALLET-DAT-----", "address": false, "phrase": false, "wallet": true },
+    { "text": "FLYINGTOMATO-WALLET-DAT v1", "address": false, "phrase": false, "wallet": true },
+    { "text": "flying-tomato-wallet-dat", "address": false, "phrase": false, "wallet": false }
+  ]
+}

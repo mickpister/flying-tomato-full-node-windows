@@ -1,0 +1,67 @@
+Modified Conditional MIT License (Flying Tomato Network)
+
+Copyright (c) 2026 Hastiin Hóyą́
+All Rights Reserved.
+
+SCOPE OF LICENSE
+This Modified Conditional MIT License governs all source code, compiled binaries,
+protocols, cryptographic constructions, internal networking and routing
+functionality, forks, derivative works, associated documentation files, and the
+Flying Tomato Technical White Paper (whitepaper/flying-tomato-whitepaper.pdf)
+(collectively, the "Software and Documentation").
+
+CONDITIONAL GRANT OF PERMISSION
+Subject strictly to the Conditions set forth below, permission is hereby granted,
+free of charge, to any person obtaining a copy of the Software and Documentation,
+to deal in the Software and Documentation without restriction, including without
+limitation the rights to use, copy, modify, merge, publish, distribute,
+sublicense, and/or sell copies of the Software and Documentation, and to permit
+persons to whom the Software and Documentation are furnished to do so, provided
+that the above copyright notice (Copyright (c) 2026 Hastiin Hóyą́) and this full
+Modified Conditional MIT License notice are included verbatim in all copies,
+forks, or substantial portions of the Software and Documentation.
+
+CONDITIONS
+
+1. Unilateral Revocation and Modification Rights.
+   The Copyright Holder, Hastiin Hóyą́, retains the absolute and unilateral right
+   to modify, amend, supersede, or revoke this license at any time, in whole or
+   in part, upon publication of a public notice in an official Flying Tomato
+   repository or release notice ("License Modification Notice").
+
+2. Grandfathering of Prior Releases and Post-Notification Supersession.
+   (a) Grandfathered Releases: Any lawful utilization of a prior release version
+       of the Software or Documentation begun in compliance with this license
+       before a License Modification Notice remains grandfathered under the
+       conditional MIT terms in force for that prior release, solely for so long
+       as the licensee refrains from any post-notification utilization.
+   (b) Post-Notification Supersession of Prior Utilizations: If this license is
+       modified or superseded and any person, entity, fork, or project initiates
+       any utilization after publication of a License Modification Notice
+       (including downloading, pulling, building, deploying, linking, modifying,
+       distributing, or incorporating post-notification code, updates, or
+       related code), then ALL utilizations by that licensee—including both the
+       new utilization AND any previous utilizations of the Software, software
+       code, internal functionality, forks, or related code—automatically become
+       subject to the newly modified or superseding license agreement.
+
+3. Forks, Internal Functionality, and White Paper Attribution.
+   Any fork, redistribution, derivative software, protocol implementation, or
+   reproduction of the internal functionality or the Technical White Paper must
+   retain full attribution to Hastiin Hóyą́ and preserve this complete license
+   without removing or weakening Conditions 1 through 4.
+
+4. Permanent Unfettered Academic Research and Study Safe Harbor.
+   Notwithstanding Conditions 1 and 2, for bona fide academic research,
+   education, cryptographic auditing, and private study conducted strictly
+   without direct or indirect financial gain or commercial exploitation, the
+   MIT permissions granted above remain permanently unfettered and irrevocable.
+
+DISCLAIMER OF WARRANTY AND LIMITATION OF LIABILITY
+THE SOFTWARE AND DOCUMENTATION ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
+EVENT SHALL HASTIIN HÓYĄ́ OR THE COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE AND DOCUMENTATION OR THE
+USE OR OTHER DEALINGS IN THE SOFTWARE AND DOCUMENTATION.

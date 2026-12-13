@@ -1,0 +1,58 @@
+{
+  "name": "flying-tomato-full-node-windows",
+  "version": "0.01",
+  "description": "Flying Tomato Full Node for Windows Desktop (cryptographically integrated native GUI) and headless Windows Server",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.6.0"
+  },
+  "bin": {
+    "ft-node-win": "./bin/ft-node-win.cmd"
+  },
+  "dependencies": {
+    "@noble/ciphers": "^2.2.0",
+    "@noble/curves": "^2.2.0",
+    "@noble/hashes": "^2.2.0",
+    "@noble/post-quantum": "^0.7.1"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "start:gui": "node gui/gui-server.mjs",
+    "test": "node --experimental-strip-types --no-warnings --test tests/server.test.mjs tests/http.test.mjs tests/governance.test.mjs tests/version.test.mjs tests/rsac.test.mjs tests/names.test.mjs tests/federation.test.mjs tests/relay.test.mjs tests/security-hardening.test.mjs tests/dins-pgp-keyserver.test.mjs tests/dins-visibility.test.mjs tests/sim-swarm-e2e.test.mjs tests/sim-federated-dins.test.mjs tests/distributed-subnet-exit.test.mjs tests/live-runtime.test.mjs tests/crypto-arch-audit.test.mjs tests/win-stack.test.mjs tests/dins-bridge-voip-gui.test.mjs tests/vodins-vm-exitvpn.test.mjs"
+  },
+  "author": "Hastiin Hóyą́",
+  "license": "SEE LICENSE IN LICENSE",
+  "keywords": [
+    "tor-alternative",
+    "tor-replacement",
+    "tor-browser-alternative",
+    "onion-routing-replacement",
+    "garlic-routing",
+    "i2p-network",
+    "anonymous-browser",
+    "darknet-browser",
+    "censorship-resistant-network",
+    "zero-ip-networking",
+    "post-quantum-cryptography",
+    "ml-kem-768",
+    "x25519mlkem768",
+    "slh-dsa",
+    "zero-knowledge-proofs",
+    "merkle-dag-ledger",
+    "end-to-end-encrypted-messenger",
+    "decentralized-dns",
+    "dins",
+    "tomato-domains",
+    "encrypted-voip",
+    "vodins",
+    "private-web-browser",
+    "luks2-encrypted-containers",
+    "vpn-exit-relay",
+    "p2p-mesh-network",
+    "reed-solomon-data-swarm",
+    "uniswap-v3-privacy",
+    "defi-privacy-bridge",
+    "sovereign-digital-identity"
+  ]
+}

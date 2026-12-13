@@ -1,0 +1,31 @@
+export const VERSION = "0.01";
+
+/** Every route the phone and the container both speak. A route missing on either side is a defect. */
+export const ROUTES = [
+  ["GET", "/v1/health"],
+  ["GET", "/v1/card"],
+  ["POST", "/v1/enroll"],
+  ["POST", "/v1/handshake"],
+  ["GET", "/v1/keys/:edPub"],
+  ["POST", "/v1/keys"],
+  ["PUT", "/v1/site/:name"],
+  ["GET", "/v1/site/:name"],
+  ["GET", "/v1/dins/:name"],
+  ["POST", "/v1/swarm"],
+  ["GET", "/v1/swarm/:id"],
+  ["GET", "/v1/rarest"],
+  ["POST", "/v1/score"],
+  ["POST", "/v1/mailbox"],
+  ["GET", "/v1/mailbox"],
+  ["POST", "/v1/storm"],
+  ["POST", "/v1/assemble"],
+  ["POST", "/v1/garlic"],
+  ["POST", "/v1/discover"],
+  ["GET", "/v1/seed"],
+  ["POST", "/v1/seed/budget"],
+  ["POST", "/v1/seed/list"],
+  ["POST", "/v1/seed/file"],
+  ["POST", "/v1/seed/drop"],
+  ["POST", "/v1/seed/mirror"],
+  ["POST", "/v1/seed/restore"],
+];

@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flying Tomato v0.01 — Sovereign Full Node &amp; Handset Suite</title>
+  <link rel="icon" type="image/png" href="/logo.png">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" href="/logo.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="/logo.png" alt="Flying Tomato">
+        <div>
+          <div class="brand-title">Flying Tomato</div>
+          <div class="brand-sub" id="brand-sub">v0.01 · Encrypted IPC</div>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-label">Command &amp; Identity</div>
+        <button class="nav-btn active" data-view="dashboard"><span>Overview &amp; Telemetry</span><span class="nav-tag">LIVE</span></button>
+        <button class="nav-btn" data-view="vault"><span>Vault &amp; 24-Word ID</span><span class="nav-tag">LOCK</span></button>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-label">Encrypted Comms &amp; VoDINS</div>
+        <button class="nav-btn" data-view="voip"><span>VoDINS Softphone</span><span class="nav-tag">DINS</span></button>
+        <button class="nav-btn" data-view="chats"><span>Chats &amp; Circles</span><span class="nav-tag">E2EE</span></button>
+        <button class="nav-btn" data-view="people"><span>People &amp; Keyring</span><span class="nav-tag">ZK</span></button>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-label">Web3, DeFi &amp; DINS Bridge</div>
+        <button class="nav-btn" data-view="wallet"><span>Multi-Chain Wallet</span><span class="nav-tag">BIP44</span></button>
+        <button class="nav-btn" data-view="uniswap"><span>Uniswap v3 / Router</span><span class="nav-tag">DEX</span></button>
+        <button class="nav-btn" data-view="bridge"><span>DINS-to-IP Bridge</span><span class="nav-tag">MLKEM</span></button>
+        <button class="nav-btn" data-view="names"><span>Certified .tomato</span><span class="nav-tag">PQ205</span></button>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-label">Swarm, Network &amp; Community</div>
+        <button class="nav-btn" data-view="swarm"><span>Swarm Files &amp; Mirror</span><span class="nav-tag">RS4+2</span></button>
+        <button class="nav-btn" data-view="sites"><span>DINS Sites &amp; Route Lab</span><span class="nav-tag">I2P</span></button>
+        <button class="nav-btn" data-view="community"><span>Forum, Market &amp; Alerts</span><span class="nav-tag">P2P</span></button>
+        <button class="nav-btn" data-view="node"><span>Full Node &amp; RSAC</span><span class="nav-tag">3-TIER</span></button>
+        <button class="nav-btn" data-view="vm"><span>Encrypted VM &amp; Exit VPN</span><span class="nav-tag">LUKS2</span></button>
+        <button class="nav-btn" data-view="exit"><span>Exit, Firewall &amp; Wiki</span><span class="nav-tag">SAFE</span></button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="pill" id="pill-ipc"><span class="dot"></span>IPC Handshake</span>
+          <span class="pill" id="pill-node"><span class="dot"></span>Full Node</span>
+          <span class="pill pq" id="pill-pqtls"><span class="dot"></span>X25519MLKEM768 TLS 1.3</span>
+          <span class="pill" id="pill-vault"><span class="dot"></span>Vault Locked</span>
+          <span class="pill" id="pill-audio"><span class="dot"></span>Audio Ready</span>
+        </div>
+        <div class="topbar-right">
+          <button class="btn" id="btn-refresh-all">Refresh Telemetry</button>
+          <button class="btn danger" id="btn-lock-top">Lock Vault</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="auth-banner" id="auth-banner">
+          <span>Session token required (read from <code>gui-session.json</code>):</span>
+          <input id="manual-session-token" type="password" placeholder="Paste 64-hex X-FT-Session token">
+          <button class="btn blue" id="btn-apply-token">Connect</button>
+        </div>
+
+        <!-- 1. OVERVIEW & BITCOIN-CORE-GRADE TELEMETRY -->
+        <section class="view active" id="view-dashboard">
+          <div class="view-header">
+            <div>
+              <h1>Sovereign Node &amp; Handset Overview</h1>
+              <p>Zero-knowledge garlic routing, Leaf-0 Genesis Merkle anchoring, 3-tier dispositions, and X25519MLKEM768 PQ bridge telemetry.</p>
+            </div>
+            <button class="btn primary" id="btn-dash-refresh">Sync Snapshot</button>
+          </div>
+          <div class="grid grid-4 mb-14">
+            <div class="stat-tile"><div class="stat-label">Node &amp; Network</div><div class="stat-value" id="stat-net">—</div><div class="stat-sub" id="stat-os">—</div></div>
+            <div class="stat-tile"><div class="stat-label">PQ TLS Group</div><div class="stat-value" id="stat-pq">—</div><div class="stat-sub" id="stat-openssl">—</div></div>
+            <div class="stat-tile"><div class="stat-label">Audio Hardware</div><div class="stat-value" id="stat-audio">—</div><div class="stat-sub" id="stat-audio-sub">—</div></div>
+            <div class="stat-tile"><div class="stat-label">Published Relays</div><div class="stat-value" id="stat-relays">—</div><div class="stat-sub" id="stat-phone">—</div></div>
+          </div>
+          <div class="grid grid-2">
+            <div class="card">
+              <h2>3-Tier Disposition Class Weights (Local-Only)</h2>
+              <div class="stat-sub" id="dash-disp-codes">Codes: 0x1098 (passive) · 0xe9dc (active) · 0xeadd (miner)</div>
+              <div id="dash-wfq-bars" class="mt-10"></div>
+            </div>
+            <div class="card">
+              <h2>05/Dec/2026 Genesis Anchor &amp; Leaf-0 Merkle Root</h2>
+              <pre class="output" id="dash-genesis">Loading node telemetry...</pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. VAULT & DETERMINISTIC IDENTITY -->
+        <section class="view" id="view-vault">
+          <div class="view-header">
+            <div>
+              <h1>Encrypted Vault &amp; Deterministic 24-Word Identity</h1>
+              <p>All private keys, 10-digit telephone derivation, and BIP-44/SLIP-0010 wallet seeds execute strictly in-process.</p>
+            </div>
+          </div>
+          <div class="grid grid-2">
+            <div class="card">
+              <h2>Create / Import / Unlock Vault</h2>
+              <label>Handle (e.g. alice)</label><input id="vault-handle" placeholder="alice">
+              <label>Display Name</label><input id="vault-display" placeholder="Alice">
+              <label>Vault Passphrase</label><input id="vault-pass" type="password" placeholder="Strong local vault passphrase">
+              <label>24-Word Recovery Phrase (optional for import)</label><textarea id="vault-phrase" placeholder="Leave blank to generate a fresh 24-word phrase..."></textarea>
+              <div class="row-tight">
+                <button class="btn primary" id="btn-vault-create">Create Vault</button>
+                <button class="btn blue" id="btn-vault-import">Import 24 Words</button>
+                <button class="btn green" id="btn-vault-unlock">Unlock</button>
+                <button class="btn danger" id="btn-vault-lock">Lock &amp; Zeroize</button>
+              </div>
+              <pre class="output" id="out-vault">Vault locked.</pre>
+            </div>
+            <div class="card">
+              <h2>Active Cryptographic Identity &amp; 10-Digit Phone</h2>
+              <pre class="output" id="out-identity">Unlock vault to inspect deterministic 10-digit phone, Ed25519, X25519, ML-KEM-768, RSAC, EVM, Solana &amp; Bitcoin keys.</pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. SIGNAL-GRADE BIDIRECTIONAL VODINS SOFTPHONE (ALWAYS-GARLIC) -->
+        <section class="view" id="view-voip">
+          <div class="view-header">
+            <div>
+              <h1>VoDINS — Voice over DINS (Always-Garlic)</h1>
+              <p>Zero-IP Voice over DINS (`ft-vodins-pq-v1`): deterministic DINS subnet/port binding, mandatory zero-knowledge Garlic routing pinned to Active (`0xe9dc`) WFQ Lane 2, X25519 + ML-KEM-768 handshake, RS(4,2) Data Swarm parity, and OS audio detection.</p>
+            </div>
+            <button class="btn violet" id="btn-voip-loopback">Run PQ VoDINS + PLC Self-Test</button>
+          </div>
+          <div class="grid grid-2">
+            <div class="card">
+              <h2>10-Digit Dialer &amp; VoDINS Controls</h2>
+              <label>Dial 10-Digit Phone / @handle / Peer Ed25519</label>
+              <input id="voip-target" placeholder="555-019-9999 or @bob (blank = encrypted self-loopback)">
+              <p class="muted-note" id="vodins-lock-badge">LOCKED: VoDINS (`ft-vodins-pq-v1`) · Always-Garlic · Active 0xe9dc · RS(4,2) Parity · Zero Direct Bypass</p>
+              <div class="dialpad" id="voip-dialpad">
+                <button class="dial-key" data-dtmf="1">1<span>&nbsp;</span></button>
+                <button class="dial-key" data-dtmf="2">2<span>ABC</span></button>
+                <button class="dial-key" data-dtmf="3">3<span>DEF</span></button>
+                <button class="dial-key" data-dtmf="4">4<span>GHI</span></button>
+                <button class="dial-key" data-dtmf="5">5<span>JKL</span></button>
+                <button class="dial-key" data-dtmf="6">6<span>MNO</span></button>
+                <button class="dial-key" data-dtmf="7">7<span>PQRS</span></button>
+                <button class="dial-key" data-dtmf="8">8<span>TUV</span></button>
+                <button class="dial-key" data-dtmf="9">9<span>WXYZ</span></button>
+                <button class="dial-key" data-dtmf="*">*<span>TONE</span></button>
+                <button class="dial-key" data-dtmf="0">0<span>+</span></button>
+                <button class="dial-key" data-dtmf="#">#<span>SEND</span></button>
+              </div>
+              <div class="row-tight">
+                <button class="btn green" id="btn-voip-dial">Dial Encrypted Call</button>
+                <button class="btn" id="btn-voip-mute" aria-pressed="false">Mute Mic</button>
+                <button class="btn blue" id="btn-voip-rekey">Epoch Rekey</button>
+                <button class="btn" id="btn-voip-poll">Poll Incoming</button>
+                <button class="btn danger" id="btn-voip-hangup">Hang Up</button>
+              </div>
+              <div class="list" id="voip-ringing-list"></div>
+            </div>
+            <div class="card">
+              <h2>Local OS Audio Hardware &amp; Live Microphone Capture</h2>
+              <p class="muted-note">Click to detect Ubuntu/Debian PipeWire/PulseAudio/ALSA, macOS CoreAudio, or Windows WASAPI devices and authorize bidirectional mic capture.</p>
+              <div class="row-tight">
+                <button class="btn blue" id="btn-audio-scan">Detect OS Audio Hardware</button>
+                <button class="btn primary" id="btn-mic-start">Enable Live Mic &amp; VU</button>
+                <button class="btn" id="btn-mic-stop">Stop Mic</button>
+              </div>
+              <label>Microphone Input</label><select id="voip-mic-select"><option value="">Default System Microphone</option></select>
+              <label>Speaker / Output</label><select id="voip-spk-select"><option value="">Default System Speaker</option></select>
+              <div class="row-tight">
+                <label class="check-row"><input type="checkbox" id="voip-aec" checked> AEC Echo Cancel</label>
+                <label class="check-row"><input type="checkbox" id="voip-ns" checked> Noise Suppression</label>
+                <label class="check-row"><input type="checkbox" id="voip-agc" checked> Auto Gain</label>
+              </div>
+              <div class="vu-wrap">
+                <div class="stat-label">Live Encrypted Mic Level (<span id="vu-db">-96 dBFS</span>)</div>
+                <div class="vu-track"><div class="vu-fill" id="vu-fill"></div></div>
+              </div>
+              <pre class="output" id="out-voip">Click "Detect OS Audio Hardware" or "Run PQ VoIP + PLC Self-Test".</pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. CHATS & CIRCLES -->
+        <section class="view" id="view-chats">
+          <div class="view-header"><div><h1>1:1 E2EE Chats &amp; Forward-Secret Circles</h1><p>Hybrid X25519 + AES-256-GCM messaging with automatic Circle epoch key rotation.</p></div></div>
+          <div class="grid grid-2">
+            <div class="card">
+              <h2>Direct Encrypted Message</h2>
+              <label>Peer Handle / ID</label><input id="chat-peer" placeholder="@bob">
+              <label>Message</label><textarea id="chat-msg" placeholder="Encrypted message..."></textarea>
+              <div class="row-tight">
+                <button class="btn primary" id="btn-chat-send">Seal &amp; Send</button>
+                <button class="btn" id="btn-chat-list">Refresh Threads</button>
+              </div>
+              <pre class="output" id="out-chat"></pre>
+            </div>
+            <div class="card">
+              <h2>Circles (Group Epoch Rotation)</h2>
+              <label>Circle Name</label><input id="circle-name" placeholder="core-ops">
+              <label>Members (comma-separated)</label><input id="circle-members" placeholder="alice,bob">
+              <label>Circle ID (for send/rotate)</label><input id="circle-id" placeholder="circle id">
+              <label>Message</label><input id="circle-msg" placeholder="Group message...">
+              <div class="row-tight">
+                <button class="btn primary" id="btn-circle-create">Create Circle</button>
+                <button class="btn blue" id="btn-circle-send">Send</button>
+                <button class="btn violet" id="btn-circle-rotate">Rotate Epoch Key</button>
+              </div>
+              <pre class="output" id="out-circle"></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. PEOPLE, KEYRING & DUPLICATE-HANDLE SAFETY -->
+        <section class="view" id="view-people">
+          <div class="view-header"><div><h1>Zero-Knowledge Discovery &amp; Keyring</h1><p>Blinded scrypt + secp256k1 zkroll lookup and key-disambiguated coexistence for duplicate offline @handles.</p></div></div>
+          <div class="grid grid-2">
+            <div class="card">
+              <h2>ZK Blinded Discovery</h2>
+              <label>Search @handle or 10-digit phone</label><input id="disc-query" placeholder="@alice or 5551234567">
+              <div class="row-tight">
+                <button class="btn primary" id="btn-disc-pub">Publish Listed ZK Card</button>
+                <button class="btn" id="btn-disc-pub-priv">Publish Private Card</button>
+                <button class="btn blue" id="btn-disc-find">Blinded Find</button>
+                <button class="btn" id="btn-disc-roster">Roster</button>
+              </div>
+              <pre class="output" id="out-disc"></pre>
+            </div>
+            <div class="card">
+              <h2>Keyring &amp; Offline Duplicate @bob Disambiguation</h2>
+              <label>Handle (e.g. bob)</label><input id="kr-handle" placeholder="bob">
+              <label>10-Digit Phone</label><input id="kr-phone" placeholder="5551234567">
+              <label>Peer Ed25519 Public Key (64 hex)</label><input id="kr-edpub" placeholder="64-hex prime-order Ed25519 pubkey">
+              <div class="row-tight">
+                <button class="btn primary" id="btn-kr-certify">Sign Mutual Keyring Certificate</button>
+                <button class="btn green" id="btn-kr-sign-key">Certify By Key (Offline Safe)</button>
+                <button class="btn blue" id="btn-kr-by-handle">List All Matching @handle</button>
+                <button class="btn" id="btn-kr-list">All Keyring Entries</button>
+                <button class="btn danger" id="btn-kr-revoke">Revoke Key</button>
+              </div>
+              <div class="list" id="kr-list"></div>
+              <pre class="output" id="out-kr"></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. MULTI-CHAIN WALLET & CALLDATA DECODER -->
+        <section class="view" id="view-wallet">
+          <div class="view-header"><div><h1>Multi-Chain Sovereign Web3 Wallet</h1><p>Unified EVM (BIP-44), Solana (SLIP-0010), and Bitcoin (P2WPKH Bech32) with human-readable calldata risk decoding.</p></div></div>
+          <div class="grid grid-2">
+            <div class="card">
+              <h2>Wallet Summary, Signing &amp; Encrypted Backup</h2>
+              <label>Message to Sign</label><input id="wal-msg" placeholder="Sign with local EVM/Solana/Ed25519 key">
+              <label>Chain</label><select id="wal-chain"><option value="evm">EVM (secp256k1)</option><option value="solana">Solana (Ed25519)</option><option value="btc">Bitcoin (secp256k1)</option></select>
+              <label>Vault Passphrase (required for encrypted backup export)</label><input id="wallet-exp-pass" type="password" placeholder="Confirm vault passphrase">
+              <div class="row-tight">
+                <button class="btn primary" id="btn-wal-summary">Load Addresses</button>
+                <button class="btn blue" id="btn-wal-sign">Sign Message</button>
+                <button class="btn" id="btn-wal-backup">Export Encrypted Backup</button>
+              </div>
+              <pre class="output" id="out-wallet"></pre>
+            </div>
+            <div class="card">
+              <h2>Transaction Calldata Security Decoder</h2>
+              <label>0x Calldata (ERC-20 approve, Permit2, Uniswap Universal Router / SwapRouter02)</label>
+              <textarea id="wal-calldata" placeholder="0x095ea7b3..."></textarea>
+              <div class="row-tight"><button class="btn violet" id="btn-wal-decode">Decode &amp; Audit Risk</button></div>
+              <pre class="output" id="out-decode"></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. FULL UNISWAP V3 & UNIVERSAL ROUTER STUDIO -->
+        <section class="view" id="view-uniswap">
+          <div class="view-header"><div><h1>Uniswap v3 &amp; Universal Router DeFi Engine</h1><p>Full multi-hop packed path encoding, 4-fee-tier QuoterV2 auto-discovery, SwapRouter02 multicall, Universal Router execute, and Permit2 — tunneled over X25519MLKEM768.</p></div></div>
+          <div class="card">
+            <h2>Multi-Hop Swap Route &amp; QuoterV2 Builder</h2>
+            <div class="grid grid-3">
+              <div><label>Chain</label><select id="uni-chain"><option value="eth">Ethereum (1)</option><option value="base">Base (8453)</option><option value="arb">Arbitrum (42161)</option><option value="op">Optimism (10)</option><option value="pol">Polygon (137)</option><option value="sepolia">Sepolia (11155111)</option></select></div>
+              <div><label>Amount In (base units)</label><input id="uni-amt" value="1000000000000000000"></div>
+              <div><label>Slippage (bps)</label><input id="uni-slip" value="50"></div>
+            </div>
+            <div class="grid grid-3">
+              <div><label>Token In (optional, defaults to WETH)</label><input id="uni-in" placeholder="Default WETH"></div>
+              <div><label>Intermediate Hop (optional 2-hop)</label><input id="uni-via" placeholder="Leave blank for 1-hop or enter WETH/USDC"></div>
+              <div><label>Token Out (optional, defaults to USDC)</label><input id="uni-out" placeholder="Default USDC"></div>
+            </div>
+            <div class="row-tight">
+              <button class="btn primary" id="btn-uni-build">Build Multi-Hop + Universal Router + Permit2 Calldata</button>
+              <button class="btn violet" id="btn-uni-quote">Live QuoterV2 Quote via PQ DINS Bridge</button>
+            </div>
+            <pre class="output" id="out-uni"></pre>
+          </div>
+        </section>
+
+        <!-- 8. DINS-TO-IP X25519MLKEM768 BRIDGE & PRICE ORACLES -->
+        <section class="view" id="view-bridge">
+          <div class="view-header">
+            <div>
+              <h1>DINS-to-IP Hybrid Post-Quantum Bridge (X25519MLKEM768)</h1>
+              <p>Published open-source GitHub blockchain relays (ethereum-lists/chains, Blockstream/esplora, mempool, anza-xyz/agave, Chainlink) tunneled via X25519+ML-KEM-768 + TLS 1.3 (0x11EC).</p>
+            </div>
+            <button class="btn violet" id="btn-bridge-selftest">Run Hybrid PQ Tunnel Self-Test</button>
+          </div>
+          <div class="grid grid-2">
+            <div class="card">
+              <h2>Published Relay Catalog &amp; Byzantine Price Oracle</h2>
+              <label>Bridge Transport Mode</label>
+              <select id="br-mode">
+                <option value="tunnel">Encrypted PQ Tunnel (POST /v1/bridge/tunnel — X25519+ML-KEM-768)</option>
+                <option value="direct">Direct Local Node PQ-TLS (X25519MLKEM768)</option>
+              </select>
+              <label>Bridge Node URL (blank = local full node, or https:// remote bridge)</label>
+              <input id="br-node-url" placeholder="Leave blank for local full node (127.0.0.1:8787)">
+              <div class="row-tight">
+                <button class="btn blue" id="btn-bridge-catalog">Load Relay Registry &amp; PQ-TLS Status</button>
+                <button class="btn green" id="btn-bridge-prices">Query Live Median Prices (ETH/BTC/SOL)</button>
+              </div>
+              <pre class="output" id="out-bridge-cat"></pre>
+            </div>
+            <div class="card">
+              <h2>Encrypted JSON-RPC &amp; Signed Raw-Tx Broadcast</h2>
+              <label>Chain / DINS Route</label>
+              <select id="br-chain"><option value="eth">rpc.eth.bridge.tomato (Ethereum)</option><option value="base">rpc.base.bridge.tomato (Base)</option><option value="arb">rpc.arb.bridge.tomato (Arbitrum)</option><option value="btc">rpc.btc.bridge.tomato (Bitcoin)</option><option value="sol">rpc.sol.bridge.tomato (Solana)</option></select>
+              <label>Safe Read Method (e.g. eth_blockNumber, btc_fees, getSlot)</label><input id="br-method" value="eth_blockNumber">
+              <label>Signed Raw Transaction (for Broadcast only — zero private keys ever leave vault)</label><textarea id="br-rawtx" placeholder="0x02f8... (EVM) / base64 (Solana) / raw hex (Bitcoin)"></textarea>
+              <div class="row-tight">
+                <button class="btn blue" id="btn-bridge-rpc">Send Encrypted RPC</button>
+                <button class="btn primary" id="btn-bridge-broadcast">Broadcast Signed Raw Tx</button>
+              </div>
+              <pre class="output" id="out-bridge-rpc"></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. CERTIFIED .TOMATO & FIPS 205 PQ DINS -->
+        <section class="view" id="view-names">
+          <div class="view-header"><div><h1>Certified .tomato &amp; FIPS 205 SLH-DSA Names</h1><p>ParentalIdentity + 2-of-2 multi-sig EpochKeyringCert + live FIPS 205 slh-dsa-sha2-128f PQ signature + opaque FTPK keyserver.</p></div></div>
+          <div class="grid grid-2">
+            <div class="card">
+              <h2>Claim Clean or Sub-Nested .tomato Name</h2>
+              <label>Target Host (e.g. alice.tomato or mail.box.alice.tomato)</label><input id="dins-target" placeholder="alice.tomato">
+              <label>Site Visibility (FCFS Anti-Squatting Applies to Both)</label>
+              <select id="dins-visibility">
+                <option value="private" selected>Private — Exact Address Only (Default, Blinded, Never Searchable)</option>
+                <option value="public">Public Searchable — Opt-In Directory &amp; ZK-Gopher Search</option>
+              </select>
+              <label>Optional Public Title / Keywords (Only Used If Opt-In Public)</label>
+              <input id="dins-public-title" placeholder="My Sovereign .tomato Site">
+              <input id="dins-public-summary" placeholder="Short description for opt-in public directory">
+              <div class="row-tight">
+                <button class="btn primary" id="btn-dins-claim">Claim &amp; Sign with FIPS 205 PQ</button>
+                <button class="btn" id="btn-dins-set-vis">Update Visibility</button>
+                <button class="btn" id="btn-dins-list">My Certified Names</button>
+                <button class="btn blue" id="btn-dins-dir">Search Public .tomato Directory</button>
+              </div>
+              <pre class="output" id="out-dins-cert"></pre>
+            </div>
+            <div class="card">
+              <h2>Opaque FTPK PGP Keyserver</h2>
+              <label>Lookup Key (handle or 10-digit phone)</label><input id="dins-lookup-val" placeholder="alice">
+              <div class="row-tight">
+                <button class="btn blue" id="btn-dins-pub">Publish My FTPK Block</button>
+                <button class="btn" id="btn-dins-lookup">Lookup Blinded FTPK</button>
+              </div>
+              <pre class="output" id="out-dins-ks"></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- 10. SWARM FILES & ENCRYPTED MIRROR -->
+        <section class="view" id="view-swarm">
+          <div class="view-header"><div><h1>Encrypted Data Swarm (RS 4+2) &amp; Mirror</h1><p>Client-side AES-256-GCM + 512-byte Reed-Solomon striping surviving 2 missing shards per stripe.</p></div></div>
+          <div class="grid grid-2">
+            <div class="card">
+              <h2>Swarm File Upload &amp; Recovery</h2>
+              <label>Filename</label><input id="sw-name" value="secret.txt">
+              <label>Text Payload</label><textarea id="sw-body" placeholder="Encrypted client-side before RS(4,2) striping..."></textarea>
+              <label>Sealed Recovery Token JSON (for download)</label><textarea id="sw-token" placeholder="Paste sealed swarm token..."></textarea>
+              <div class="row-tight">
+                <button class="btn primary" id="btn-sw-up">Seal &amp; Upload</button>
+                <button class="btn blue" id="btn-sw-down">Recover &amp; Decrypt</button>
+              </div>
+              <pre class="output" id="out-swarm"></pre>
+            </div>
+            <div class="card">
+              <h2>Private Encrypted Mirror Backup</h2>
+              <label>Backup Name</label><input id="mir-name" value="desktop-notes">
+              <label>Secret Content</label><textarea id="mir-data" placeholder="Encrypted under phrase key..."></textarea>
+              <div class="row-tight">
+                <button class="btn green" id="btn-mir-put">Encrypt &amp; Mirror</button>
+                <button class="btn" id="btn-mir-get">Restore &amp; Decrypt</button>
+              </div>
+              <pre class="output" id="out-mirror"></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- 11. DINS SITES & ROUTE LAB -->
+        <section class="view" id="view-sites">
+          <div class="view-header"><div><h1>DINS Sites &amp; Garlic Route Lab</h1><p>Signed dins:// site hosting and 3-hop X25519 garlic onion peel verification.</p></div></div>
+          <div class="grid grid-2">
+            <div class="card">
+              <h2>Publish / Read DINS Site</h2>
+              <label>Site Name</label><input id="site-name" value="my-node-home">
+              <label>Title</label><input id="site-title" value="My Sovereign Tomato Site">
+              <label>Content</label><textarea id="site-body">Served exclusively over I2P garlic routing.</textarea>
+              <div class="row-tight">
+                <button class="btn primary" id="btn-site-pub">Sign &amp; Publish</button>
+                <button class="btn blue" id="btn-site-read">Read Site</button>
+              </div>
+              <pre class="output" id="out-site"></pre>
+            </div>
+            <div class="card">
+              <h2>3-Hop Garlic Route Lab</h2>
+              <label>Test Payload</label><input id="rl-msg" value="garlic-hop-test">
+              <div class="row-tight"><button class="btn violet" id="btn-rl-test">Run 3-Hop X25519 Peel Test</button></div>
+              <pre class="output" id="out-rl"></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- 12. FORUM, MARKET & ALERTS -->
+        <section class="view" id="view-community">
+          <div class="view-header"><div><h1>Forum, Market &amp; Security Alerts</h1><p>Ed25519-signed community threads, peer marketplace listings, and live node/VoIP/bridge alerts.</p></div></div>
+          <div class="grid grid-3">
+            <div class="card">
+              <h2>Signed Forum</h2>
+              <label>Thread Title</label><input id="frm-title" placeholder="Protocol update">
+              <label>Body</label><textarea id="frm-body" placeholder="Signed with Ed25519..."></textarea>
+              <div class="row-tight"><button class="btn primary" id="btn-frm-post">Sign &amp; Post</button><button class="btn" id="btn-frm-list">Refresh</button></div>
+              <pre class="output" id="out-forum"></pre>
+            </div>
+            <div class="card">
+              <h2>Signed P2P Market</h2>
+              <label>Listing Title</label><input id="mkt-title" placeholder="Hardware relay kit">
+              <label>Price (USD)</label><input id="mkt-price" value="150">
+              <div class="row-tight"><button class="btn green" id="btn-mkt-pub">Publish</button><button class="btn" id="btn-mkt-list">Refresh</button></div>
+              <pre class="output" id="out-market"></pre>
+            </div>
+            <div class="card">
+              <h2>Security &amp; Activity Alerts</h2>
+              <div class="row-tight"><button class="btn blue" id="btn-al-list">Refresh Alerts</button><button class="btn danger" id="btn-al-clear">Clear</button></div>
+              <pre class="output" id="out-alerts"></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- 13. FULL NODE, 3-TIER DISPOSITIONS, SUBNETS, PORTS, PEERS & RSAC -->
+        <section class="view" id="view-node">
+          <div class="view-header"><div><h1>Full Node Control, 3-Tier Dispositions, Subnets, Ports &amp; RSAC</h1><p>Manage local-only dispositions (0x1098 passive, 0xe9dc active, 0xeadd miner), subnets, virtual ports, federation peers, swarm quota, RSAC ownership, and encrypted .ftx archives.</p></div></div>
+          <div class="grid grid-2 mb-14">
+            <div class="card">
+              <h2>3-Tier Dispositions, Peers &amp; Quota</h2>
+              <label class="check-row"><input type="checkbox" id="disp-passive" checked> Passive (0x1098) — Swarm Storage [1,4,1,2,1]</label>
+              <label class="check-row"><input type="checkbox" id="disp-active"> Active (0xe9dc) — Services &amp; Relay [1,1,4,2,2]</label>
+              <label class="check-row"><input type="checkbox" id="disp-miner"> Miner (0xeadd) — Ledger &amp; Compute [4,1,1,2,2]</label>
+              <div class="row-tight">
+                <button class="btn primary" id="btn-node-disp">Apply Dispositions</button>
+                <button class="btn green" id="btn-node-owner">Register Owner RSAC</button>
+                <button class="btn blue" id="btn-node-sync">Sync Peers</button>
+              </div>
+              <label>Federation Peer I2P Destination (base64)</label>
+              <input id="peer-dest" type="text" placeholder="Peer I2P destination (base64)">
+              <div class="row-tight">
+                <button class="btn primary" id="btn-peer-add">Add Peer</button>
+              </div>
+              <div class="list" id="peers-list"></div>
+              <label>Swarm Storage Quota (MB)</label>
+              <input id="quota-mb" type="number" min="16" value="512">
+              <div class="row-tight">
+                <button class="btn" id="btn-quota-save">Set Swarm Quota (MB)</button>
+              </div>
+              <pre class="output" id="out-node"></pre>
+            </div>
+            <div class="card">
+              <h2>Encrypted .ftx Archive Export, Manifest &amp; Unlock</h2>
+              <label>Archive SHA-256 ID (for phrase unlock code)</label><input id="arc-id" placeholder="64-hex archive id">
+              <div class="row-tight">
+                <button class="btn blue" id="btn-node-export">Export .ftx Archive</button>
+                <button class="btn" id="btn-node-manifest">Read Manifest</button>
+                <button class="btn violet" id="btn-node-unlock">Derive Unlock Code</button>
+              </div>
+              <pre class="output" id="out-archive"></pre>
+            </div>
+          </div>
+          <div class="grid grid-2">
+            <div class="card">
+              <h2>Subnets (Sovereign Namespace Tree)</h2>
+              <label>Child Subnet Label</label>
+              <input id="sub-label" type="text" placeholder="Child subnet label (e.g. web)">
+              <div class="row-tight">
+                <button class="btn blue" id="btn-sub-add">Add Subnet</button>
+              </div>
+              <div class="list" id="subnets-list"></div>
+            </div>
+            <div class="card">
+              <h2>Virtual Service Ports (0 Host Ports Opened)</h2>
+              <label>Target Subnet</label>
+              <select id="port-subnet"></select>
+              <label>Service Name</label>
+              <input id="port-svc" type="text" placeholder="site">
+              <label>Access Policy</label>
+              <select id="port-access">
+                <option value="owner">owner</option>
+                <option value="contacts">contacts</option>
+                <option value="public">public</option>
+              </select>
+              <div class="row-tight">
+                <button class="btn primary" id="btn-port-open">Open Port</button>
+              </div>
+              <div class="list" id="ports-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 15. ENCRYPTED LUKS2 DEBIAN VM, DINS SUBNETS & FAIL-CLOSED EXIT VPN MESH -->
+        <section class="view" id="view-vm">
+          <div class="view-header">
+            <div>
+              <h1>Encrypted Debian VM (LUKS2 + head.ftc), 65k-Port Shards &amp; 15-API Exit VPN Mesh</h1>
+              <p>2-level sub-nested key hierarchy (`24-word -&gt; K_vault -&gt; K_luks` bound to `childHash`), automatic child-subnet port sharding past 64,512 ports, `apt.debian.bridge.tomato` PQ relay, and 15 verified API + key-enabling VPN providers with zero-leak local SVG favicons.</p>
+            </div>
+            <button class="btn blue" id="btn-vm-status">Inspect Hypervisor &amp; Shards</button>
+          </div>
+          <div class="grid grid-2">
+            <div class="card">
+              <h2>Auto-Build LUKS2 Debian Container &amp; Encrypted Head (`head.ftc`)</h2>
+              <label>Container Label (`.tomato` subdomain)</label>
+              <input id="vm-label" value="debian-blog" placeholder="debian-blog">
+              <label>Official Verified Debian Release</label>
+              <select id="vm-release">
+                <option value="bookworm">Debian 12 Bookworm LTS (Recommended)</option>
+                <option value="trixie">Debian 13 Trixie (Kernel 6.12+ / pKVM)</option>
+              </select>
+              <label>Guest Listening Ports to Auto-Rebuild onto DINS (`svc:port`, auto-shards past 48,384 ports)</label>
+              <input id="vm-ports" value="blog-http:80,blog-https:443,ssh:22" placeholder="blog-http:80,blog-https:443,ssh:22">
+              <div class="row-tight">
+                <button class="btn green" id="btn-vm-provision">Auto-Build LUKS2 VM &amp; Seal head.ftc</button>
+                <button class="btn blue" id="btn-vm-recall">Recall head.ftc</button>
+                <button class="btn" id="btn-sub-rebuild">Rebuild DINS Subnets</button>
+                <button class="btn violet" id="btn-apt-fetch">Test DINS-APT PQ Tunnel</button>
+              </div>
+              <pre class="output" id="out-vm">Click "Auto-Build LUKS2 VM &amp; Seal head.ftc" to derive 2-level K_vault -&gt; K_luks keys, seal the encrypted Container Head (head.ftc), and map every container port strictly onto `.tomato` garlic destinations.</pre>
+            </div>
+            <div class="card">
+              <h2>Fail-Closed Exit VPN Mesh (15 API + Key Providers · Local SVG Icons)</h2>
+              <p class="muted-note">FAIL-CLOSED BY DEFAULT: Without an active Exit VPN (or Public Exit Pool fallback), clearnet/mainnet/APT tunneling is refused. Zero remote favicons are ever fetched (100% bundled local SVGs).</p>
+              <div class="vpn-grid" id="evpn-provider-grid">
+                <button class="vpn-chip active" type="button" data-evpn="mullvad"><img src="/icons/vpn/mullvad.svg" alt="Mullvad"><span>Mullvad</span></button>
+                <button class="vpn-chip" type="button" data-evpn="ivpn"><img src="/icons/vpn/ivpn.svg" alt="IVPN"><span>IVPN</span></button>
+                <button class="vpn-chip" type="button" data-evpn="airvpn"><img src="/icons/vpn/airvpn.svg" alt="AirVPN"><span>AirVPN</span></button>
+                <button class="vpn-chip" type="button" data-evpn="protonvpn"><img src="/icons/vpn/protonvpn.svg" alt="Proton VPN"><span>Proton</span></button>
+                <button class="vpn-chip" type="button" data-evpn="windscribe"><img src="/icons/vpn/windscribe.svg" alt="Windscribe"><span>Windscribe</span></button>
+                <button class="vpn-chip" type="button" data-evpn="pia"><img src="/icons/vpn/pia.svg" alt="PIA"><span>PIA</span></button>
+                <button class="vpn-chip" type="button" data-evpn="azirevpn"><img src="/icons/vpn/azirevpn.svg" alt="AzireVPN"><span>AzireVPN</span></button>
+                <button class="vpn-chip" type="button" data-evpn="mozilla"><img src="/icons/vpn/mozilla.svg" alt="Mozilla VPN"><span>Mozilla</span></button>
+                <button class="vpn-chip" type="button" data-evpn="nordvpn"><img src="/icons/vpn/nordvpn.svg" alt="NordVPN"><span>NordVPN</span></button>
+                <button class="vpn-chip" type="button" data-evpn="surfshark"><img src="/icons/vpn/surfshark.svg" alt="Surfshark"><span>Surfshark</span></button>
+                <button class="vpn-chip" type="button" data-evpn="ovpn"><img src="/icons/vpn/ovpn.svg" alt="OVPN"><span>OVPN</span></button>
+                <button class="vpn-chip" type="button" data-evpn="warp"><img src="/icons/vpn/warp.svg" alt="WARP"><span>WARP</span></button>
+                <button class="vpn-chip" type="button" data-evpn="tailscale"><img src="/icons/vpn/tailscale.svg" alt="Tailscale"><span>Tailscale</span></button>
+                <button class="vpn-chip" type="button" data-evpn="hideme"><img src="/icons/vpn/hideme.svg" alt="Hide.me"><span>Hide.me</span></button>
+                <button class="vpn-chip" type="button" data-evpn="njalla"><img src="/icons/vpn/njalla.svg" alt="Njalla"><span>Njalla</span></button>
+                <button class="vpn-chip" type="button" data-evpn="custom-wireguard"><img src="/icons/vpn/custom.svg" alt="Custom WG"><span>Custom WG</span></button>
+                <button class="vpn-chip" type="button" data-evpn="custom-openvpn"><img src="/icons/vpn/custom.svg" alt="Custom OVPN"><span>Custom OVPN</span></button>
+                <button class="vpn-chip" type="button" data-evpn="vpngate-tsukuba"><img src="/icons/vpn/vpngate.svg" alt="VPN Gate"><span>VPN Gate</span></button>
+              </div>
+              <label>Selected Exit VPN Provider</label>
+              <select id="evpn-provider">
+                <option value="mullvad">1. Mullvad VPN (WireGuard API — No Email)</option>
+                <option value="ivpn">2. IVPN (WireGuard API — Anonymous ID)</option>
+                <option value="airvpn">3. AirVPN (API Key — WG/OpenVPN + Port Forward)</option>
+                <option value="protonvpn">4. Proton VPN (Logicals &amp; WG Cert API)</option>
+                <option value="windscribe">5. Windscribe (WireGuard API + USDC No-Account)</option>
+                <option value="pia">6. Private Internet Access (gtoken + :1337/addKey API)</option>
+                <option value="azirevpn">7. AzireVPN (WireGuard v3 Key API)</option>
+                <option value="mozilla">8. Mozilla VPN (Guardian Device WG API)</option>
+                <option value="nordvpn">9. NordVPN / NordLynx (Access Token WG API)</option>
+                <option value="surfshark">10. Surfshark (WG Public-Key Registration API)</option>
+                <option value="ovpn">11. OVPN (v2 REST API — Court-Proven No-Logs)</option>
+                <option value="warp">12. Cloudflare WARP (Zero-Signup Ephemeral WG API)</option>
+                <option value="tailscale">13. Tailscale Exit Node (Control API v2)</option>
+                <option value="hideme">14. Hide.me (REST WireGuard Key-Exchange API)</option>
+                <option value="njalla">15. Njalla VPN (JSON-RPC API Key — WireGuard)</option>
+                <option value="custom-wireguard">Custom Self-Hosted WireGuard (.conf — Anti-Hook Sanitized)</option>
+                <option value="custom-openvpn">Custom Self-Hosted OpenVPN (.ovpn — Anti-RCE Sanitized)</option>
+                <option value="vpngate-tsukuba">University of Tsukuba VPN Gate (Academic Opt-In — 3-Month Logs)</option>
+              </select>
+              <label>Exit Relay Sharing Mode (Private vs. Public Shared Bandwidth)</label>
+              <select id="evpn-mode">
+                <option value="private">PRIVATE — Owner Container Only (Highest Isolation)</option>
+                <option value="public">PUBLIC — Shared Bandwidth Network Exit Relay + RS(4,2) Data Swarming</option>
+              </select>
+              <label class="check-row"><input id="evpn-fallback" type="checkbox"> Fail over to Network Public Exit Pool over Garlic if my Private VPN drops</label>
+              <label class="check-row"><input id="evpn-public-ack" type="checkbox"> [Public Mode] I consent to share my Exit VPN bandwidth via signed Public Exit LSA (instant revoke on drop)</label>
+              <label>Sanitized WireGuard `.conf` / OpenVPN `.ovpn` Profile (or leave blank when using API Key + Endpoint)</label>
+              <textarea id="evpn-config" rows="4" placeholder="Paste WireGuard .conf or OpenVPN .ovpn (all script/up/down/PreUp/PostUp RCE hooks are automatically stripped)"></textarea>
+              <label>Provider API Key / Account Token (stored strictly inside AES-256-GCM vault)</label>
+              <input id="evpn-token" type="password" placeholder="API key / account number / bearer token">
+              <label>Public Relay Endpoint Host (when using API key directly)</label>
+              <input id="evpn-host" placeholder="e.g. 193.138.218.74">
+              <label class="check-row"><input id="evpn-tsukuba-ack" type="checkbox"> [VPN Gate Only] I acknowledge University of Tsukuba volunteers log connection metadata for 3+ months</label>
+              <div class="row-tight">
+                <button class="btn primary" id="btn-evpn-save">Activate Exit VPN</button>
+                <button class="btn" id="btn-evpn-status">Status &amp; Kill-Switch</button>
+                <button class="btn blue" id="btn-evpn-pool">Public Exit Pool</button>
+                <button class="btn" id="btn-evpn-vpngate">VPN Gate List</button>
+                <button class="btn danger" id="btn-evpn-off">Disable (Fail-Closed)</button>
+              </div>
+              <pre class="output" id="out-evpn">Status: FAIL-CLOSED (no Exit VPN configured; clearnet tunneling blocked, .tomato &amp; VoDINS always-Garlic active).</pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- 14. OPT-IN EXIT, FIREWALL & ARCHITECTURE WIKI -->
+        <section class="view" id="view-exit">
+          <div class="view-header"><div><h1>Opt-In Exit Relays, OS Firewall &amp; Cryptographic Wiki</h1><p>Zero host ports by default. Explicit liability confirmation required for public exit relays.</p></div></div>
+          <div class="grid grid-2">
+            <div class="card">
+              <h2>Exit Relay Controls</h2>
+              <div class="list" id="exit-kv"></div>
+              <label>Private Exit Allowed Hosts (comma-separated host:port, blank = any)</label>
+              <input id="priv-hosts" type="text" placeholder="rpc.example.org:443">
+              <div class="row-tight">
+                <button class="btn blue" id="btn-exit-priv">Enable Private Exit</button>
+                <button class="btn danger" id="btn-exit-off">Disable Exit (Zero Ports)</button>
+              </div>
+              <label>Public Exit Address Families</label>
+              <select id="pub-fams">
+                <option value="v4">IPv4 only</option>
+                <option value="v6">IPv6 only</option>
+                <option value="v4,v6">IPv4 + IPv6</option>
+              </select>
+              <label>Public I2P Transport Port</label>
+              <input id="pub-port" type="number" min="1024" max="65535" value="14567">
+              <label>Operator Abuse Contact</label>
+              <input id="pub-abuse" type="text" placeholder="abuse@yourdomain.org">
+              <label>Public Exit Confirmation Phrase</label>
+              <input id="exit-phrase" placeholder="ANYONE MAY USE THIS MACHINE'S ADDRESS AND I WILL BE HELD RESPONSIBLE FOR IT">
+              <label class="check-row"><input id="pub-chk" type="checkbox"> I accept the public exit operator responsibilities</label>
+              <div class="row-tight">
+                <button class="btn primary" id="btn-exit-pub">Enable Public Exit Relay</button>
+              </div>
+              <pre class="output" id="out-exit"></pre>
+            </div>
+            <div class="card">
+              <h2>Architecture: childHash + X25519MLKEM768 DINS Bridge</h2>
+              <pre class="output">1. Identity Root: 24 words -&gt; Ed25519 + X25519 + ML-KEM-768 + SLH-DSA-128f + 10-digit phone.
+2. childHash = SHA-512("flying-tomato/user/v1" || 0x00 || edPub); nodeChild = SHA-512("flying-tomato/node/v1" || 0x00 || nodePub).
+3. Inner Tunnel: Ephemeral X25519 + FIPS 203 ML-KEM-768 -&gt; HKDF-SHA256 -&gt; AES-256-GCM (AAD = ft-dins-bridge-x25519mlkem768-v1|dir|dins|chain|childHash|reqId|ts).
+4. Outer Leg: OpenSSL 3.5+ native TLS 1.3 group X25519MLKEM768 (0x11EC, RFC 10024) to published GitHub relays with SSRF private-IP blocking.
+5. Zero Private Keys Leave Vault: Only public reads, Byzantine-median price proofs, and already-signed raw tx hex traverse the bridge.
+6. Headless Mode: Install with --headless (Linux/macOS) or -Headless (Windows) to truncate GUI cleanly.</pre>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

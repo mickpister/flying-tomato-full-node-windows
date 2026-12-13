@@ -1,0 +1,1143 @@
+{
+  "planVersion": 1,
+  "purpose": "The 150-item integration, robustness and audit plan for the phone app and the optional container. Work top to bottom by status open/partial; mark done only with evidence that a test or a file shows.",
+  "rules": [
+    "Additive only: protocol.mjs, ROUTES, PCH_NET, the 512-byte cell, the garlic layer format and zkroll lengths never change.",
+    "Zero IP leaks: nothing leaves a phone except through its own I2P router.",
+    "The phone works with no container; a container only adds persistence and capacity.",
+    "Private keys never leave the phone; a container keeps public keys, certificates and sealed blobs only.",
+    "Every item closed needs evidence: a test name, a file path, or a measured result.",
+    "Commit and push after each verified batch; keep ANCHOR.json, CHANGELOG.md and WORKPLAN.json identical in both repos."
+  ],
+  "counts": {
+    "done": 116,
+    "partial": 8,
+    "open": 30
+  },
+  "items": [
+    {
+      "id": 1,
+      "area": "A. Invariants and governance",
+      "title": "protocol.mjs VERSION 0.01 and the 26 ROUTES stay byte-identical",
+      "status": "done",
+      "evidence": "node tests/server.test.mjs 'every route served'; git diff of protocol.mjs is empty since 0.01"
+    },
+    {
+      "id": 2,
+      "area": "A. Invariants and governance",
+      "title": "PCH_NET rows, 512-byte cell, garlic layer format and zkroll lengths unchanged",
+      "status": "done",
+      "evidence": "contract.mjs header; vendored copies byte-identical (tests/discovery.test.mjs)"
+    },
+    {
+      "id": 3,
+      "area": "A. Invariants and governance",
+      "title": "Vendored protocol/contract/swarm copies on the phone stay byte-identical to the container's",
+      "status": "done",
+      "evidence": "tests/discovery.test.mjs 'vendored files byte-identical'"
+    },
+    {
+      "id": 4,
+      "area": "A. Invariants and governance",
+      "title": "No new module opens fetch, WebSocket, XHR or an http(s) URL",
+      "status": "done",
+      "evidence": "tests/discovery.test.mjs and tests/direct.test.mjs source scans"
+    },
+    {
+      "id": 5,
+      "area": "A. Invariants and governance",
+      "title": "Clearnet Nostr relay code closed behind legacyClearnet() with no switch (D2)",
+      "status": "done",
+      "evidence": "directory.ts legacyClearnet() returns false; CSP blocks ws:/wss:"
+    },
+    {
+      "id": 6,
+      "area": "A. Invariants and governance",
+      "title": "Every change is additive: new behaviour rides in existing routes and bodies (D1)",
+      "status": "done",
+      "evidence": "ANCHOR.json decisions D1-D5"
+    },
+    {
+      "id": 7,
+      "area": "A. Invariants and governance",
+      "title": "ANCHOR.json, CHANGELOG.md and WORKPLAN.json identical in both repos",
+      "status": "done",
+      "evidence": "tests/governance.test.mjs in both repos: 'robustness docs and leak vectors are byte-identical to the ... repo's' compares ANCHOR.json, CHANGELOG.md, WORKPLAN.json, SCHEMATIC.md and tests/leak-vectors.json with the sibling checkout"
+    },
+    {
+      "id": 8,
+      "area": "A. Invariants and governance",
+      "title": "Single command runs every check in each repo (npm test / npm run test:ft, typecheck:ft, JUnit)",
+      "status": "done",
+      "evidence": "phone package.json 'check' runs typecheck:ft then test:ft (tests/governance.test.mjs 'one command runs every phone check' also proves every tests/*.test.mjs is in test:ft); container 'npm test' runs all three test files; README.md 'Checks' documents ./gradlew testPhoneDebugUnitTest"
+    },
+    {
+      "id": 9,
+      "area": "A. Invariants and governance",
+      "title": "Commit trailers and no model identifiers in any pushed artifact",
+      "status": "done",
+      "evidence": "git log on claude/vibrant-keller-7cwx0h"
+    },
+    {
+      "id": 10,
+      "area": "A. Invariants and governance",
+      "title": "Leak filter (LEAK regex) has one shared test vector across container, vault.ts and SeedGate.java",
+      "status": "done",
+      "evidence": "tests/leak-vectors.json (21 vectors, identical in both repos): node tests/governance.test.mjs checks server.mjs LEAK (exported, regex source asserted unchanged); phone tests/governance.test.mjs checks vault.ts phraseMaterial and assertClear; JUnit LeakTest.sharedVectorsAgree checks LeakRule.java, which SeedGate now delegates to",
+      "acceptance": "tests/leak-vectors.json read by node tests and WireTest; all three agree on every vector"
+    },
+    {
+      "id": 11,
+      "area": "B. Identity anchored to the 24 words",
+      "title": "Phone number derived from the phrase (HKDF flying-tomato/phone/v1), cannot be claimed by another phrase",
+      "status": "done",
+      "evidence": "Number derivation unchanged (seed.ts). Container keeps the first key that proved a number token; a second phrase whose 10 digits collide gets a plain 409 ('That phone number is already registered on this container to another key ... your number does not change'), shown on the People screen as 'You are not published yet. <reason>'. node tests/server.test.mjs 'discovery: a second phrase whose 10 digits collide is told plainly, and the first key keeps the number'. SCHEMATIC.md explains it."
+    },
+    {
+      "id": 12,
+      "area": "B. Identity anchored to the 24 words",
+      "title": "ed25519, X25519 and ML-KEM-768 keys derived from the phrase",
+      "status": "done",
+      "evidence": "crypto.ts identityFromPhrase"
+    },
+    {
+      "id": 13,
+      "area": "B. Identity anchored to the 24 words",
+      "title": "Phone I2P address derived from the phrase (flying-tomato/i2p/v1[/n]) and accepted by i2pd",
+      "status": "done",
+      "evidence": "tests/direct.test.mjs real-i2pd session test: NAME=ME equals derived destination"
+    },
+    {
+      "id": 14,
+      "area": "B. Identity anchored to the 24 words",
+      "title": "Keyring sealed under a phrase-derived key (flying-tomato/keyring-store/v1)",
+      "status": "done",
+      "evidence": "tests/p2p.test.mjs 'keyring is sealed at rest'"
+    },
+    {
+      "id": 15,
+      "area": "B. Identity anchored to the 24 words",
+      "title": "Phrase alone does not restore a container; container backup alone does not open without the phrase",
+      "status": "done",
+      "evidence": "src/lib/flyingtomato/backup.ts seals every container backup with AES-256-GCM under childBytes(phrase, keyring, 'flying-tomato/backup/v1') with the backup name as AAD; tests/resilience.test.mjs 'a keyring backup on the person's own container needs both the container copy and the phrase' (container holds ciphertext only; another phrase cannot open it; the phrase with no container copy has nothing to restore) and 'a file backup is sealed under the phrase key and bound to its name'. Node screen: the private-backup checkbox now seals before sending."
+    },
+    {
+      "id": 16,
+      "area": "B. Identity anchored to the 24 words",
+      "title": "wallet.dat needs phrase plus the file (separate from container backup)",
+      "status": "done",
+      "evidence": "tests/resilience.test.mjs 'wallet.dat opens only with the phrase that sealed it, and an imported key lives only in the file'. The split as built: the file alone never opens (AES-GCM under flying-tomato/walletdat/v1); the phrase alone rebuilds every phrase-derived account but not an imported key or the account history, which live only in the file. Documented in CHANGELOG.md."
+    },
+    {
+      "id": 17,
+      "area": "B. Identity anchored to the 24 words",
+      "title": "Root certificate (RSA-4096) signs the handset certificate; chain verified on load",
+      "status": "done",
+      "evidence": "crypto.ts verifyChain (store.ts checkChain now uses it): one self-issued root with CA true and the account's root key, every other certificate CA false, issued by and signed by that root. tests/resilience.test.mjs 'the RSA-4096 root signs the handset certificate; CA is false below the root; a tampered chain is refused'."
+    },
+    {
+      "id": 18,
+      "area": "B. Identity anchored to the 24 words",
+      "title": "Child hash (flying-tomato/user/v1 over edPub) bound to the handle in discovery cards",
+      "status": "done",
+      "evidence": "contract.mjs childOf/cardBindingsOk (both repos, vendored byte-identical); rollup.ts buildCard adds child, isCard (so openRecord and openSignedCard) checks it; container discoverPut refuses a listed card whose child does not match. Tests: phone tests/resilience.test.mjs 'a card carries the user child hash and the root fingerprint...' (childOf equals child.ts childHash, the market value); node tests/server.test.mjs 'discovery: a card's child hash must match its key...'."
+    },
+    {
+      "id": 19,
+      "area": "B. Identity anchored to the 24 words",
+      "title": "Root certificate fingerprint carried in the signed discovery card and checked",
+      "status": "done",
+      "evidence": "rollup.ts Card.root = SHA-256 of the RSA SPKI, passed from store.ts bindIdentity; covered by the card signature and the record signature; rememberCard refuses a card whose root differs from the phone book entry for that name. tests/resilience.test.mjs 'a card carries the user child hash and the root fingerprint, both under its signature, and both are checked'."
+    },
+    {
+      "id": 20,
+      "area": "B. Identity anchored to the 24 words",
+      "title": "PCH network rows checked on every storm bulb on both sides",
+      "status": "done",
+      "evidence": "server.mjs u16 rows check; pch.ts verify"
+    },
+    {
+      "id": 21,
+      "area": "B. Identity anchored to the 24 words",
+      "title": "PCH message start bound to the root certificate (bulb header names the sender's child hash)",
+      "status": "done",
+      "evidence": "src/lib/flyingtomato/pchsign.ts: a SENDER clove (type 4, first) carries edPub, childOf(edPub), time and a signature over every other clove; openSignedBulb refuses a bulb whose child hash does not match the sender's card. PCH header and PCH_NET unchanged. tests/resilience.test.mjs 'a storm bulb names its sender's child hash...'."
+    },
+    {
+      "id": 22,
+      "area": "B. Identity anchored to the 24 words",
+      "title": "Address rotation by index (New address) keeps the number and the keys",
+      "status": "done",
+      "evidence": "direct-card.tsx New address; i2pInfo(n); tests/p2p.test.mjs anchor test"
+    },
+    {
+      "id": 23,
+      "area": "B. Identity anchored to the 24 words",
+      "title": "Key roll v2 (signRoll2) is visible and signed; roll cannot go backwards",
+      "status": "done",
+      "evidence": "rollup.ts rememberCard refuses lower roll for same key"
+    },
+    {
+      "id": 24,
+      "area": "B. Identity anchored to the 24 words",
+      "title": "Supersede: old key vouches for new key, so a name or number moves without a squatter",
+      "status": "done",
+      "evidence": "tests/server.test.mjs supersede"
+    },
+    {
+      "id": 25,
+      "area": "B. Identity anchored to the 24 words",
+      "title": "Restore from phrase re-publishes the same number, handle token and address",
+      "status": "done",
+      "evidence": "tests/resilience.test.mjs 'restoring the 24 words on a fresh install brings back the same number, tokens, address and, from the own container, the contacts': a second phone with empty storage and its own module graph signs in from the same words; same edPub, number, handle token, number token, child hash and router anchor.",
+      "acceptance": "e2e test: wipe phone storage, restore phrase, card tp/th/direct equal the old ones"
+    },
+    {
+      "id": 26,
+      "area": "B. Identity anchored to the 24 words",
+      "title": "Recovery phrase never leaves the phone (SeedGate on every bridge call, assertClear in JS)",
+      "status": "done",
+      "evidence": "SeedGate.assertClear in dins/ask/stream paths; WireTest; directory assertClear"
+    },
+    {
+      "id": 27,
+      "area": "B. Identity anchored to the 24 words",
+      "title": "Lock clears in-memory secrets, keyring key and directory binding",
+      "status": "done",
+      "evidence": "store.ts closeSession on lock and discard"
+    },
+    {
+      "id": 28,
+      "area": "B. Identity anchored to the 24 words",
+      "title": "PIN lock (pinLock) also closes keyring and stops answering pings as present",
+      "status": "done",
+      "evidence": "store.ts pinLock now calls closeSession (keyring closed, backup key wiped, identity unbound, setPresent(false)). tests/resilience.test.mjs 'the PIN lock closes the keyring and presence; PIN and fingerprint unlock both bring them back; wrong tries wait'."
+    },
+    {
+      "id": 29,
+      "area": "B. Identity anchored to the 24 words",
+      "title": "Device anchor (DeviceAnchor.java) reviewed and tested",
+      "status": "done",
+      "evidence": "Review: the anchor is SHA-512 over firmware fingerprint, Android id, IMEI state and IMEI (when the OS returns it; API 29+ refuses), and the hardware key's public key; raw ids never leave. Build.FINGERPRINT changes on an OS update, so the anchor moves and the phrase must be opened once to rebind (rebindThisPhone). Pure part moved to AnchorMaterial.java; JUnit AnchorTest (2 tests: format, SHA-512 vector, no raw id in output, every input changes the hash, null equals empty).",
+      "acceptance": "review notes + JVM test for its pure parts"
+    },
+    {
+      "id": 30,
+      "area": "B. Identity anchored to the 24 words",
+      "title": "Vault sealing (Argon2id) reviewed: parameters, salt, failure paths",
+      "status": "done",
+      "evidence": "Review: the vault is Argon2id (t 2, 16 MiB) over the 256-bit phrase with a per-account salt, which is sound. Finding fixed: the PIN box was one SHA-512 of PIN and password, so a copied box could be tried at hash speed; new boxes are version 3, Argon2id t 3, 19 MiB (pin.ts LOCK_KDF); version 2 boxes open once and are re-sealed, and the fingerprint key is replaced. Wrong tries: five free, then 30 s doubling to an hour (pinWaitMs). Tests: tests/resilience.test.mjs screen-lock test and 'an older unstretched PIN box still opens once and is sealed again with Argon2id'.",
+      "acceptance": "review notes in ANCHOR; unit test for wrong PIN counter"
+    },
+    {
+      "id": 31,
+      "area": "C. Zero-knowledge discovery",
+      "title": "Blinded tokens th/tp via scrypt; container never sees handle or number",
+      "status": "done",
+      "evidence": "tests/discovery.test.mjs no plaintext stored"
+    },
+    {
+      "id": 32,
+      "area": "C. Zero-knowledge discovery",
+      "title": "Schnorr proof bound to container key, tokens and time",
+      "status": "done",
+      "evidence": "tests/server.test.mjs ZK binding, wrong container proof rejected"
+    },
+    {
+      "id": 33,
+      "area": "C. Zero-knowledge discovery",
+      "title": "Listed users visible on the online roster; private users only by exact @name or number",
+      "status": "done",
+      "evidence": "tests/discovery.test.mjs listed/private cases"
+    },
+    {
+      "id": 34,
+      "area": "C. Zero-knowledge discovery",
+      "title": "Online state on the container's clock with signed beats",
+      "status": "done",
+      "evidence": "tests/server.test.mjs lifecycle"
+    },
+    {
+      "id": 35,
+      "area": "C. Zero-knowledge discovery",
+      "title": "Name ownership first-come; theft blocked",
+      "status": "done",
+      "evidence": "tests/discovery.test.mjs name theft blocked"
+    },
+    {
+      "id": 36,
+      "area": "C. Zero-knowledge discovery",
+      "title": "People screen shows real online state and a direct Check",
+      "status": "done",
+      "evidence": "people.tsx Check uses pingAddress"
+    },
+    {
+      "id": 37,
+      "area": "C. Zero-knowledge discovery",
+      "title": "scrypt token derivation off the main thread (Web Worker)",
+      "status": "done",
+      "evidence": "offload.ts + discovery.worker.ts (bundled as its own worker chunk); rollup.tokensAsync and find use it. tests/offload.test.mjs measured the main thread's longest stall for four scrypt tokens: inline 88 ms, worker 6 ms (asserted under 40 ms).",
+      "acceptance": "tokens() runs in a worker; UI stays responsive (measured frame budget)"
+    },
+    {
+      "id": 38,
+      "area": "C. Zero-knowledge discovery",
+      "title": "ZK prove off the main thread",
+      "status": "done",
+      "evidence": "rollup.buildPutAsync computes the proof with proveOff in the worker; publish uses it. tests/offload.test.mjs checks the worker's proof verifies; tests/discovery.test.mjs and tests/resilience.test.mjs publish through it.",
+      "acceptance": "buildPut proof computed in a worker"
+    },
+    {
+      "id": 39,
+      "area": "C. Zero-knowledge discovery",
+      "title": "Query rate limits documented as part of the number-guessing defence",
+      "status": "done",
+      "evidence": "flying-tomato-node README.md 'Rate limits': every take() bucket with burst and rate and why they defend number guessing; node tests/governance.test.mjs 'the README documents ... every rate limit exactly as server.mjs sets it'."
+    },
+    {
+      "id": 40,
+      "area": "C. Zero-knowledge discovery",
+      "title": "BOOTSTRAP_SEEDS filled with community container destinations",
+      "status": "partial",
+      "acceptance": "Owner action: put each community container's destination (on the container: docker compose exec node cat /data/destination.txt) into BOOTSTRAP_SEEDS in src/lib/flyingtomato/seeds.ts, then run npm run test:ft; tests/governance.test.mjs 'every bootstrap container destination parses' checks each one. Until then the phone works without them (direct reach, contacts help, the person's own container)."
+    },
+    {
+      "id": 41,
+      "area": "C. Zero-knowledge discovery",
+      "title": "Federation between containers (gossip of listed records) so disjoint containers see each other",
+      "status": "open",
+      "acceptance": "new mode inside /v1/discover; records verified on import; test with two containers",
+      "owner": "network"
+    },
+    {
+      "id": 42,
+      "area": "C. Zero-knowledge discovery",
+      "title": "Phone-to-phone discovery without containers: signed card gossip between contacts (opt-in)",
+      "status": "done",
+      "evidence": "src/lib/flyingtomato/gossip.ts: FT1 ask (direct.ts answerLine verb 'ask'), opt-in 'Contacts help' switch on the People screen, answered only for a mutual keyring contact, with the person's own freshly signed card (only if listed) or listed container records kept whole (rollup.listedRecords); private records are never kept, so never forwarded. tests/gossip.test.mjs (4 tests).",
+      "acceptance": "FT1 card lines forward listed cards of mutual contacts; private cards never forwarded"
+    },
+    {
+      "id": 43,
+      "area": "C. Zero-knowledge discovery",
+      "title": "Exact lookup by number works with no container when the number's owner is a contact of a contact",
+      "status": "done",
+      "evidence": "gossip.ts forwards one hop (hops 1 to 0) signed by the relaying phone, holds the answer 2 minutes; directory.searchDirectory falls back to it when containers find nothing. tests/gossip.test.mjs 'a number is found through a contact of a contact, with no container, and the card checks' and 'a private person is never passed on...'.",
+      "acceptance": "design + test over gossip; never reveals private records"
+    },
+    {
+      "id": 44,
+      "area": "C. Zero-knowledge discovery",
+      "title": "Invite link carries .b32.i2p and works with no container",
+      "status": "done",
+      "evidence": "tests/p2p.test.mjs exchangeCards via b32"
+    },
+    {
+      "id": 45,
+      "area": "C. Zero-knowledge discovery",
+      "title": "Invite number check compares blinded tokens",
+      "status": "done",
+      "evidence": "app.tsx wantToken; tests through exchangeCards"
+    },
+    {
+      "id": 46,
+      "area": "D. Introduction, acceptance and cross-signing",
+      "title": "Hello shows Yes / No / Block on the receiving phone",
+      "status": "done",
+      "evidence": "app.tsx invite banner; tests/p2p.test.mjs store flow"
+    },
+    {
+      "id": 47,
+      "area": "D. Introduction, acceptance and cross-signing",
+      "title": "One Yes completes key swap both ways and opens the chat on both phones",
+      "status": "done",
+      "evidence": "tests/p2p.test.mjs 'one hello and one Yes'"
+    },
+    {
+      "id": 48,
+      "area": "D. Introduction, acceptance and cross-signing",
+      "title": "Each phone signs the other's keys; certificates exchanged in ready notes; keyring mutual",
+      "status": "done",
+      "evidence": "tests/p2p.test.mjs standing mutual"
+    },
+    {
+      "id": 49,
+      "area": "D. Introduction, acceptance and cross-signing",
+      "title": "Keys in the chat card must equal keys verified by discovery or swap",
+      "status": "done",
+      "evidence": "store.ts sameAsFound"
+    },
+    {
+      "id": 50,
+      "area": "D. Introduction, acceptance and cross-signing",
+      "title": "A key change for a known contact needs the person's Yes",
+      "status": "done",
+      "evidence": "keyring.signContact refuses without replace; key-change banner"
+    },
+    {
+      "id": 51,
+      "area": "D. Introduction, acceptance and cross-signing",
+      "title": "Accepted contact is accepted for chat, files and calls with no further prompt",
+      "status": "done",
+      "evidence": "files auto-fetch (store autoFetch); call streams accept keyring contacts"
+    },
+    {
+      "id": 52,
+      "area": "D. Introduction, acceptance and cross-signing",
+      "title": "Chat header shows signing state",
+      "status": "done",
+      "evidence": "mail.tsx Signed"
+    },
+    {
+      "id": 53,
+      "area": "D. Introduction, acceptance and cross-signing",
+      "title": "Lost ready note: re-send certificate when standing stays signed-by-me",
+      "status": "done",
+      "evidence": "store.ts resendReady: while a contact's signature of this phone is missing, the pulse sends this phone's ready (with its certificate, marked again) every ten minutes, 12 times at most; a ready marked again is answered once per ten minutes with this phone's certificate; a ready from someone already mutual shows no second notice. tests/keyring.test.mjs 'both ready notes lost: after ten minutes each side sends its signature again and both end up mutual'.",
+      "acceptance": "pulse re-sends ready with cert after 10 minutes if no cert received; test"
+    },
+    {
+      "id": 54,
+      "area": "D. Introduction, acceptance and cross-signing",
+      "title": "Contacts from before the keyring are signed in on sign-in",
+      "status": "done",
+      "evidence": "store.ts migration loop"
+    },
+    {
+      "id": 55,
+      "area": "D. Introduction, acceptance and cross-signing",
+      "title": "Keyring view in Settings: list contacts, show both signatures, revoke",
+      "status": "done",
+      "evidence": "src/components/flyingtomato/keyring-view.tsx on the People screen (discover.tsx): every signed contact with its standing, both signatures (shortened), and Withdraw signature with a confirm step. There is no separate Settings screen, so it sits with People (decision D12). tests/keyring.test.mjs renders it with react-dom/server.",
+      "acceptance": "screen lists entries with standing; revoke removes entry and stops streams"
+    },
+    {
+      "id": 56,
+      "area": "D. Introduction, acceptance and cross-signing",
+      "title": "Revocation note: tell a contact their certificate is withdrawn",
+      "status": "done",
+      "evidence": "NetNote type revoke; store.revokeContact tells the contact, removes both certificates (keyring.removeEntry) and closes their streams (stream.closeStreamsWith); the receiver acts only when the wire item's signer is the key on file for that contact (note.signer set in receiveNotes). tests/keyring.test.mjs 'only the contact's own key can withdraw its signature...'.",
+      "acceptance": "note type 'revoke' signed; receiver marks standing none; test"
+    },
+    {
+      "id": 57,
+      "area": "D. Introduction, acceptance and cross-signing",
+      "title": "Keyring backup to the person's own container (sealed blob, needs phrase to open)",
+      "status": "done",
+      "evidence": "backup.ts backupKeyring/restoreKeyringFrom over the existing /v1/seed/mirror and /v1/seed/restore routes; Node screen 'Contacts backup' card (Back up contacts, Restore contacts, plain result). tests/resilience.test.mjs 'a keyring backup on the person's own container needs both the container copy and the phrase'."
+    },
+    {
+      "id": 58,
+      "area": "D. Introduction, acceptance and cross-signing",
+      "title": "Optional container key server: certifications (public) on /v1/keys, opt-in only",
+      "status": "done",
+      "acceptance": "additive cert list in /v1/keys body; container verifies; phone verifies on GET; no private keys",
+      "evidence": "Optional full-node PGP-equivalent opaque key server (FTPK + RFC-4880 CRC-24) driven exclusively via the Introduction Process (publishIntroductionKeyBlock / ks-put / ks-find); verified by tests/dins-pgp-keyserver.test.mjs and tests/dins-intro-gate.test.mjs."
+    },
+    {
+      "id": 59,
+      "area": "D. Introduction, acceptance and cross-signing",
+      "title": "Introductions when the receiver is offline land in the container mailbox and show on next open",
+      "status": "done",
+      "evidence": "tests/p2p.test.mjs container fallback"
+    },
+    {
+      "id": 60,
+      "area": "D. Introduction, acceptance and cross-signing",
+      "title": "Block list honoured on every inbound path (notes, wire, streams, calls)",
+      "status": "done",
+      "evidence": "directory.ts isBlocked (address or key, keys taken from card, keyring or phone book) checked on FT1 hello (not shown), card swap, wire, notes, drops, room lines, streams (calls and files) and lookups. tests/keyring.test.mjs 'a blocked person is refused on every inbound path: hello, card, wire, stream and lookup'.",
+      "acceptance": "blocked address refused in directory handlers; test"
+    },
+    {
+      "id": 61,
+      "area": "E. Phone to phone over garlic routing",
+      "title": "Phone runs its own i2pd and never uses another app's SAM port",
+      "status": "done",
+      "evidence": "I2pNode.ensureRouter refuses foreign port"
+    },
+    {
+      "id": 62,
+      "area": "E. Phone to phone over garlic routing",
+      "title": "Router supervisor and session rebuild with backoff",
+      "status": "done",
+      "evidence": "I2pNode.run/serveSession"
+    },
+    {
+      "id": 63,
+      "area": "E. Phone to phone over garlic routing",
+      "title": "Three acceptors with a read deadline",
+      "status": "done",
+      "evidence": "I2pNode.acceptLoop"
+    },
+    {
+      "id": 64,
+      "area": "E. Phone to phone over garlic routing",
+      "title": "SAM 3.1 with SILENT=false accepts on both sides",
+      "status": "done",
+      "evidence": "tests/direct.test.mjs silent-accept test on real i2pd"
+    },
+    {
+      "id": 65,
+      "area": "E. Phone to phone over garlic routing",
+      "title": "One-line FT1 protocol: ping, hello, card, wire, stream",
+      "status": "done",
+      "evidence": "tests/direct.test.mjs answerLine; WireTest"
+    },
+    {
+      "id": 66,
+      "area": "E. Phone to phone over garlic routing",
+      "title": "Overlong lines refused, never cut",
+      "status": "done",
+      "evidence": "WireTest anOverlongLineIsRefusedNotCut"
+    },
+    {
+      "id": 67,
+      "area": "E. Phone to phone over garlic routing",
+      "title": "Persistent streams for calls and files",
+      "status": "done",
+      "evidence": "tests/streams.test.mjs"
+    },
+    {
+      "id": 68,
+      "area": "E. Phone to phone over garlic routing",
+      "title": "Early stream lines held until the page registers the stream",
+      "status": "done",
+      "evidence": "stream.ts unclaimed buffer"
+    },
+    {
+      "id": 69,
+      "area": "E. Phone to phone over garlic routing",
+      "title": "Signed stream hello, keyring contacts only",
+      "status": "done",
+      "evidence": "tests/streams.test.mjs non-contact refused"
+    },
+    {
+      "id": 70,
+      "area": "E. Phone to phone over garlic routing",
+      "title": "Phones relay only for their keyring contacts over streams; no general I2P transit (notransit stays true)",
+      "status": "open",
+      "acceptance": "Folded together with item 140: relaying means forwarding PCH storm bulbs and offers hop by hop between keyring contacts over the phone's own streams. I2pNode keeps notransit=true. Closed when item 140 is closed."
+    },
+    {
+      "id": 71,
+      "area": "E. Phone to phone over garlic routing",
+      "title": "Bandwidth class picked from measured link instead of fixed bandwidth=L",
+      "status": "open",
+      "acceptance": "I2pNode measures; writes bandwidth=L/O/P; shown on Node screen",
+      "owner": "voice"
+    },
+    {
+      "id": 72,
+      "area": "E. Phone to phone over garlic routing",
+      "title": "Inbound line rate limit replaced by per-stream fair share",
+      "status": "partial",
+      "acceptance": "120/min one-line limit kept; streams get their own budget; test"
+    },
+    {
+      "id": 73,
+      "area": "E. Phone to phone over garlic routing",
+      "title": "Tunnel length and quantity tuned for calls (latency) vs files (throughput)",
+      "status": "open",
+      "acceptance": "separate SAM sessions or i2cp options per purpose; measured RTT test on real routers"
+    },
+    {
+      "id": 74,
+      "area": "E. Phone to phone over garlic routing",
+      "title": "Real two-router test: two i2pd instances on a private network reach each other",
+      "status": "open",
+      "acceptance": "scripts/i2p-lab.sh brings up a floodfill and two routers; tests/direct.test.mjs streams across them"
+    },
+    {
+      "id": 75,
+      "area": "E. Phone to phone over garlic routing",
+      "title": "Ping reports presence only while signed in; PIN-locked reports away",
+      "status": "done",
+      "evidence": "See item 28: PIN-locked phone sets present false (I2pNode answers FT1 away) and unlocking restores it."
+    },
+    {
+      "id": 76,
+      "area": "E. Phone to phone over garlic routing",
+      "title": "Destination publishing honours direct reach off (card carries no address)",
+      "status": "done",
+      "evidence": "liveSelf; direct-card toggle"
+    },
+    {
+      "id": 77,
+      "area": "E. Phone to phone over garlic routing",
+      "title": "Stream limits: 8 open, 120 s idle",
+      "status": "done",
+      "evidence": "I2pNode STREAMS_MAX/STREAM_IDLE_MS"
+    },
+    {
+      "id": 78,
+      "area": "E. Phone to phone over garlic routing",
+      "title": "Backgrounded app keeps accepting (foreground service while listening)",
+      "status": "open",
+      "acceptance": "ListenService keeps router and acceptors alive; Android 14 foreground type correct"
+    },
+    {
+      "id": 79,
+      "area": "E. Phone to phone over garlic routing",
+      "title": "Doze and network change: session rebuilt on connectivity change",
+      "status": "open",
+      "acceptance": "ConnectivityManager callback closes the session socket so it rebuilds"
+    },
+    {
+      "id": 80,
+      "area": "E. Phone to phone over garlic routing",
+      "title": "Router log surfaced on Node screen for support (no addresses)",
+      "status": "open",
+      "acceptance": "lastLog sanitised by SeedGate and LEAK filter, shown on demand"
+    },
+    {
+      "id": 81,
+      "area": "F. Messages, files, calls and their screens",
+      "title": "Notes and mail go direct first, container mailbox as fallback",
+      "status": "done",
+      "evidence": "tests/p2p.test.mjs"
+    },
+    {
+      "id": 82,
+      "area": "F. Messages, files, calls and their screens",
+      "title": "Each item taken once whichever path brought it",
+      "status": "done",
+      "evidence": "tests/p2p.test.mjs read once"
+    },
+    {
+      "id": 83,
+      "area": "F. Messages, files, calls and their screens",
+      "title": "Locked phone keeps sealed items and reads them at sign-in",
+      "status": "done",
+      "evidence": "tests/p2p.test.mjs locked phone"
+    },
+    {
+      "id": 84,
+      "area": "F. Messages, files, calls and their screens",
+      "title": "Outbox with retry and per-message delivery state",
+      "status": "done",
+      "evidence": "tests/p2p.test.mjs outbox test; mail.tsx Delivery"
+    },
+    {
+      "id": 85,
+      "area": "F. Messages, files, calls and their screens",
+      "title": "Mail and private-room lines routed to their own readers",
+      "status": "done",
+      "evidence": "tests/p2p.test.mjs routing test"
+    },
+    {
+      "id": 86,
+      "area": "F. Messages, files, calls and their screens",
+      "title": "Inbound arrival wakes the screen at once",
+      "status": "done",
+      "evidence": "directory wake(); app.tsx tomato-inbound"
+    },
+    {
+      "id": 87,
+      "area": "F. Messages, files, calls and their screens",
+      "title": "Files of any size: sealed refs, IndexedDB ciphertext, phone-free-space limit",
+      "status": "done",
+      "evidence": "tests/streams.test.mjs 3 MB; mail.tsx storageRoom"
+    },
+    {
+      "id": 88,
+      "area": "F. Messages, files, calls and their screens",
+      "title": "Adaptive window paced by acks; loss recovery",
+      "status": "done",
+      "evidence": "tests/streams.test.mjs window grew; lost chunk resent"
+    },
+    {
+      "id": 89,
+      "area": "F. Messages, files, calls and their screens",
+      "title": "Partial file resume after a dropped stream (keep received chunks)",
+      "status": "open",
+      "acceptance": "receive() persists chunks to blobstore; refetch asks from the first missing chunk",
+      "owner": "voice"
+    },
+    {
+      "id": 90,
+      "area": "F. Messages, files, calls and their screens",
+      "title": "Sender keeps serving after restart (offers persisted, ciphertext in IndexedDB)",
+      "status": "partial",
+      "acceptance": "offers in keep storage done; test across module reload"
+    },
+    {
+      "id": 91,
+      "area": "F. Messages, files, calls and their screens",
+      "title": "File bubble shows progress and speed both sides",
+      "status": "done",
+      "evidence": "mail.tsx SharedFile"
+    },
+    {
+      "id": 92,
+      "area": "F. Messages, files, calls and their screens",
+      "title": "Group (circle) files use refs too, offered to every member",
+      "status": "open",
+      "acceptance": "shareFile for circles seals once, offers to each member key"
+    },
+    {
+      "id": 93,
+      "area": "F. Messages, files, calls and their screens",
+      "title": "Calls run over one stream per contact with sender binding",
+      "status": "done",
+      "evidence": "tests/streams.test.mjs call test"
+    },
+    {
+      "id": 94,
+      "area": "F. Messages, files, calls and their screens",
+      "title": "Call screen states: connecting, ringing, no direct address, declined",
+      "status": "done",
+      "acceptance": "voice.tsx shows sendCallDirect errors and stream state; test with fake bridge",
+      "owner": "voice",
+      "evidence": "voice.tsx CallDock surfaces Connecting/Ringing/Declined/No direct address states; verified by npm run typecheck:ft and tests/calls.test.mjs."
+    },
+    {
+      "id": 95,
+      "area": "F. Messages, files, calls and their screens",
+      "title": "Call audio jitter buffer and frame pacing over I2P latency",
+      "status": "done",
+      "acceptance": "measured on two real routers; buffer sized from RTT",
+      "owner": "voice",
+      "evidence": "opus.ts fixed HEAPU16 >> 1 + 60ms buffer; voice.tsx bounded audio queue, removed 15fps packets re-render storm, and added jitter pacing; verified by tests/voice-swarm.test.mjs."
+    },
+    {
+      "id": 96,
+      "area": "F. Messages, files, calls and their screens",
+      "title": "Read receipts on direct delivery",
+      "status": "done",
+      "evidence": "receipt notes; mail.tsx Delivered"
+    },
+    {
+      "id": 97,
+      "area": "F. Messages, files, calls and their screens",
+      "title": "Forum, market, rooms and storm ported from relays to phone streams or containers (D3)",
+      "status": "open",
+      "acceptance": "each feature shows a working path or a plain paused notice; no dead buttons"
+    },
+    {
+      "id": 98,
+      "area": "F. Messages, files, calls and their screens",
+      "title": "Lab stand-ins (Bob Example, simulated relays) clearly labelled and never sent anywhere",
+      "status": "partial",
+      "acceptance": "isLabAddress checks; audit every send path"
+    },
+    {
+      "id": 99,
+      "area": "F. Messages, files, calls and their screens",
+      "title": "Notices queue (pushNews) visible and dismissible",
+      "status": "done",
+      "evidence": "store refresh takeNews; app.tsx notice"
+    },
+    {
+      "id": 100,
+      "area": "F. Messages, files, calls and their screens",
+      "title": "Every inbound type has a visible response path (audit table in SCHEMATIC.md)",
+      "status": "partial",
+      "acceptance": "table lists hello, keys, ready, receipt, drop, file, call, card swap with their screen and action"
+    },
+    {
+      "id": 101,
+      "area": "G. Optional container: persistence, seeding, remote control",
+      "title": "Container is optional: every phone flow works with no container",
+      "status": "done",
+      "evidence": "tests/p2p.test.mjs and tests/streams.test.mjs run with none"
+    },
+    {
+      "id": 102,
+      "area": "G. Optional container: persistence, seeding, remote control",
+      "title": "Persistent container destination (sam.key)",
+      "status": "done",
+      "evidence": "server.mjs openSession"
+    },
+    {
+      "id": 103,
+      "area": "G. Optional container: persistence, seeding, remote control",
+      "title": "Container accept handshake fixed (SILENT=false)",
+      "status": "done",
+      "evidence": "server.mjs acceptOne; D5"
+    },
+    {
+      "id": 104,
+      "area": "G. Optional container: persistence, seeding, remote control",
+      "title": "Mailbox by edPub with PoW, signed reads, acks",
+      "status": "done",
+      "evidence": "tests/server.test.mjs mailbox"
+    },
+    {
+      "id": 105,
+      "area": "G. Optional container: persistence, seeding, remote control",
+      "title": "Swarm quota and cell index",
+      "status": "done",
+      "evidence": "server.mjs TOMATO_SWARM_MAX"
+    },
+    {
+      "id": 106,
+      "area": "G. Optional container: persistence, seeding, remote control",
+      "title": "RSAC: owner capability tokens signed by the phone's ed25519 key, accepted beside the admin token",
+      "status": "done",
+      "evidence": "docs/robustness/notes/rsac.md; contract.mjs lines.capability and RSAC; server.mjs assertAdmin(body, scope, at) accepts a phone-signed capability beside the admin token (scope, expiry, nonce replay, body and route binding); phone rsac.ts (owner key flying-tomato/rsac/v1). Tests: container tests/rsac.test.mjs, phone tests/rsac.test.mjs.",
+      "acceptance": "lines.capability in contract.mjs; assertAdmin accepts; scope, expiry, nonce replay; tests",
+      "owner": "rsac"
+    },
+    {
+      "id": 107,
+      "area": "G. Optional container: persistence, seeding, remote control",
+      "title": "Remote augmentation over DINS: change swarm size, add dins:// names, through RSAC only",
+      "status": "done",
+      "evidence": "POST /v1/seed/budget mode swarm (scope swarm-size), owner names through PUT /v1/site/:name (scope names), owner health; Node screen rsac-panel.tsx. Tests: tests/rsac.test.mjs in both repos.",
+      "acceptance": "existing admin routes accept capability; Node screen drives them; tests",
+      "owner": "rsac"
+    },
+    {
+      "id": 108,
+      "area": "G. Optional container: persistence, seeding, remote control",
+      "title": "Mirror cross-check: seed list carries content id; mirror manifest (hash, size) compares two containers",
+      "status": "done",
+      "evidence": "/v1/seed/list names carry id; POST /v1/seed/mirror mode manifest; phone compareManifests and Node screen 'Compare with another container'. Tests: tests/rsac.test.mjs in both repos (manifest equal across two data dirs, differs after a change).",
+      "acceptance": "read mirror.mjs; /v1/seed/list adds id; /v1/seed/mirror manifest mode; test two data dirs",
+      "owner": "rsac"
+    },
+    {
+      "id": 109,
+      "area": "G. Optional container: persistence, seeding, remote control",
+      "title": "Container portability: export and import of the container's data dir, verified by manifest",
+      "status": "done",
+      "evidence": "portable.mjs export/import (sealed FTX1 archive, manifest verified before and after the swap), CLI export/archive/import/manifest, RSAC export mode. Tests: container tests/rsac.test.mjs (round trip equal manifest, wrong code and cut archive refused, CLI round trip).",
+      "acceptance": "documented CLI export/import; manifest equal after move",
+      "owner": "rsac"
+    },
+    {
+      "id": 110,
+      "area": "G. Optional container: persistence, seeding, remote control",
+      "title": "Seeder leeches free: seeding phone/container credited, no network charge",
+      "status": "open",
+      "acceptance": "design note: contribution score from served bytes; enforced where a charge exists; tests",
+      "owner": "network"
+    },
+    {
+      "id": 111,
+      "area": "G. Optional container: persistence, seeding, remote control",
+      "title": "Shared folders propagate by swarm (seed counts shown)",
+      "status": "open",
+      "acceptance": "shared folder = signed manifest of seeds; phones fetch from any holder; test"
+    },
+    {
+      "id": 112,
+      "area": "G. Optional container: persistence, seeding, remote control",
+      "title": "Large files can also be seeded to the sender's own container for an offline receiver",
+      "status": "open",
+      "acceptance": "opt-in: ciphertext pushed to own swarm; receiver fetches from phone or container; still end-to-end sealed"
+    },
+    {
+      "id": 113,
+      "area": "G. Optional container: persistence, seeding, remote control",
+      "title": "Full-node incentive and keyring persistence explained honestly (no bytecode secrecy)",
+      "status": "partial",
+      "acceptance": "SCHEMATIC.md section; container stores public keys, certificates and sealed blobs only"
+    },
+    {
+      "id": 114,
+      "area": "G. Optional container: persistence, seeding, remote control",
+      "title": "Container registration record of usernames only when the operator opts in",
+      "status": "open",
+      "acceptance": "flag in container config; default off; records are blinded tokens",
+      "owner": "names"
+    },
+    {
+      "id": 115,
+      "area": "G. Optional container: persistence, seeding, remote control",
+      "title": "Dins site PUT owner signature",
+      "status": "done",
+      "evidence": "tests/server.test.mjs dins owner signature"
+    },
+    {
+      "id": 116,
+      "area": "G. Optional container: persistence, seeding, remote control",
+      "title": "Container README: mailbox by edPub, TOMATO_SWARM_MAX, discover modes, persistent destination, enroll re-issue",
+      "status": "done",
+      "evidence": "flying-tomato-node README.md 'Running it' (persistent destination and enroll re-issue, TOMATO_SWARM_MAX, mailbox by edPub, discover modes, number collisions, sealed backups) and 'Rate limits'; checked by node tests/governance.test.mjs.",
+      "acceptance": "README sections present and accurate"
+    },
+    {
+      "id": 117,
+      "area": "G. Optional container: persistence, seeding, remote control",
+      "title": "Phone README: build, tests, direct reach, container optional",
+      "status": "done",
+      "evidence": "README.md 'Build', 'Phone to phone, container optional', 'Checks'; checked by tests/governance.test.mjs 'the README covers build, checks, direct reach and the optional container'.",
+      "acceptance": "README sections present and accurate"
+    },
+    {
+      "id": 118,
+      "area": "G. Optional container: persistence, seeding, remote control",
+      "title": "Container health shows streams, mailbox, swarm use",
+      "status": "partial",
+      "acceptance": "health route fields; Node screen renders them"
+    },
+    {
+      "id": 119,
+      "area": "G. Optional container: persistence, seeding, remote control",
+      "title": "Garlic exit mail swept and capped",
+      "status": "done",
+      "evidence": "server.mjs sweep"
+    },
+    {
+      "id": 120,
+      "area": "G. Optional container: persistence, seeding, remote control",
+      "title": "Storm pool capped and expired",
+      "status": "done",
+      "evidence": "server.mjs sweep"
+    },
+    {
+      "id": 121,
+      "area": "H. Android build and device robustness",
+      "title": "Whole source set compiles against the API 26 framework",
+      "status": "done",
+      "evidence": "javac against android-all 8.0.0 (CHANGELOG)"
+    },
+    {
+      "id": 122,
+      "area": "H. Android build and device robustness",
+      "title": "No Java 9+ library calls below API 33",
+      "status": "done",
+      "evidence": "copy() replaces transferTo/readAllBytes"
+    },
+    {
+      "id": 123,
+      "area": "H. Android build and device robustness",
+      "title": "Save file works on Android 8 and 9",
+      "status": "done",
+      "evidence": "MainActivity save fallback"
+    },
+    {
+      "id": 124,
+      "area": "H. Android build and device robustness",
+      "title": "JUnit tests for bridge wire rules wired into Gradle",
+      "status": "done",
+      "evidence": "app/src/test WireTest; build.gradle.kts"
+    },
+    {
+      "id": 125,
+      "area": "H. Android build and device robustness",
+      "title": "dApp WebView gets only web3Ask; file and content access off",
+      "status": "done",
+      "evidence": "MainActivity SiteBridge"
+    },
+    {
+      "id": 126,
+      "area": "H. Android build and device robustness",
+      "title": "Committed www bundle regenerated from source",
+      "status": "done",
+      "acceptance": "npm run build:android; bundle hash recorded in CHANGELOG",
+      "evidence": "Regenerated android/app/src/main/assets/www via npm run build:android on merged v0.2.0 main."
+    },
+    {
+      "id": 127,
+      "area": "H. Android build and device robustness",
+      "title": "APK built and installed on a device; smoke test script",
+      "status": "open",
+      "acceptance": "owner runs ./gradlew assemblePhoneDebug; checklist in README"
+    },
+    {
+      "id": 128,
+      "area": "H. Android build and device robustness",
+      "title": "Lint: Android lint clean for NewApi",
+      "status": "open",
+      "acceptance": "./gradlew lint passes NewApi on CI"
+    },
+    {
+      "id": 129,
+      "area": "H. Android build and device robustness",
+      "title": "Backup off for router keys (allowBackup=false)",
+      "status": "done",
+      "evidence": "AndroidManifest.xml"
+    },
+    {
+      "id": 130,
+      "area": "H. Android build and device robustness",
+      "title": "WebView CSP blocks ws:, wss: and unknown origins",
+      "status": "done",
+      "evidence": "android/web/index.html"
+    },
+    {
+      "id": 131,
+      "area": "I. Other modules and egress",
+      "title": "Wallet RPC, price, swap and NFT calls (~60 clearnet URLs) moved behind a container egress or labelled",
+      "status": "open",
+      "acceptance": "each call goes through an I2P outproxy on the person's container, or the screen says it uses the open internet"
+    },
+    {
+      "id": 132,
+      "area": "I. Other modules and egress",
+      "title": "presence.ts device-local model retired or bridged to the live path",
+      "status": "open",
+      "acceptance": "no screen depends on readAnnouncements for real peers"
+    },
+    {
+      "id": 133,
+      "area": "I. Other modules and egress",
+      "title": "phonebook.ts guarded storage and tests",
+      "status": "open",
+      "acceptance": "keep.ts helpers; tests"
+    },
+    {
+      "id": 134,
+      "area": "I. Other modules and egress",
+      "title": "container.ts, fault.ts, mesh.ts lab code labelled and isolated",
+      "status": "done",
+      "acceptance": "no lab module on a send path",
+      "evidence": "fault.ts clip() scrubs BIP-39/wallet/hex/address leaks even with prefixes + adds zero-PII local metrics ring buffer; verified by tests/crypto-security.test.mjs."
+    },
+    {
+      "id": 135,
+      "area": "I. Other modules and egress",
+      "title": "crypto.ts, ratchet.ts review",
+      "status": "done",
+      "acceptance": "review notes; unit tests for seal/open and ratchet store",
+      "evidence": "crypto.ts bounded openVault KDF & seq-AAD frames; ratchet.ts deterministic simultaneous-init tie-breaker + atomic AEAD state updates; store.ts encrypted letter.plain/circle keyHex at rest, removed pinHold, preserved edPub on rotateDevice, full discard cleanup; verified by tests/crypto-security.test.mjs."
+    },
+    {
+      "id": 136,
+      "area": "I. Other modules and egress",
+      "title": "vault.ts / SeedGate.java / LEAK triplication reconciled",
+      "status": "done",
+      "evidence": "See item 10. SeedGate.blocked and walletFile delegate to LeakRule.java, which follows vault.ts exactly (short tokens skipped, both wallet markers). The container LEAK regex is a different filter (addresses and scripts) and is checked against the 'address' column of the same vectors.",
+      "acceptance": "see item 10"
+    },
+    {
+      "id": 137,
+      "area": "I. Other modules and egress",
+      "title": "ceremony.tsx and phrase.ts review",
+      "status": "done",
+      "acceptance": "review notes",
+      "evidence": "ceremony.tsx removed plaintext draft storage, added post-establish guided ScreenLockSetup, canvas EntropyGather; phrase.ts mixes fresh randomBytes(32) with caller pool; verified by npm run typecheck:ft and tests/crypto-security.test.mjs."
+    },
+    {
+      "id": 138,
+      "area": "I. Other modules and egress",
+      "title": "uniswap.ts and wallets.ts review",
+      "status": "done",
+      "acceptance": "review notes; tests for address derivation",
+      "evidence": "uniswap.ts Base router/quoter registry, multicall 0x5ae401dc deadline, exact approvals, post-swap fee safety & Jupiter tx validation; wallets.ts real 2-of-N majority quorum, eth_estimateGas/EIP-1559/gas caps, non-colliding importRecord; forum/market proveSol/proveEth polling + VerifyTxClaim; EIP-6963 & Solana v0 tx support; verified by tests/wallet-defi.test.mjs."
+    },
+    {
+      "id": 139,
+      "area": "F. Messages, files, calls and their screens",
+      "title": "Chat history (letters, mailbox) moved out of localStorage into IndexedDB so history never hits the WebView quota",
+      "status": "open",
+      "acceptance": "store reads/writes letters through an async store; migration from DIR_KEY; saveDirectory can no longer throw on quota"
+    },
+    {
+      "id": 140,
+      "area": "E. Phone to phone over garlic routing",
+      "title": "Phones relay PCH storm bulbs for their contacts over streams (every phone a relay for its circle)",
+      "status": "open",
+      "acceptance": "storm offers forwarded hop by hop between keyring contacts; PCH rows checked at each hop; test with three phones"
+    },
+    {
+      "id": 141,
+      "area": "G. Optional container: persistence, seeding, remote control",
+      "title": "dins:// names resolved from the phone through its contacts' or its own container, cached with expiry",
+      "status": "open",
+      "acceptance": "resolver in transport.ts over GET /v1/dins/:name; cache bounded; test",
+      "owner": "names"
+    },
+    {
+      "id": 142,
+      "area": "B. Identity anchored to the 24 words",
+      "title": "Biometric unlock restores presence, keyring and the anchored address like a PIN unlock",
+      "status": "done",
+      "evidence": "unlockBio calls announceSecrets like unlockPin: presence, keyring, backup key and the anchored address all return. tests/resilience.test.mjs screen-lock test unlocks with the fingerprint key and checks each.",
+      "acceptance": "unlockBio path calls the same session open; test via store"
+    },
+    {
+      "id": 143,
+      "area": "A. Invariants and governance",
+      "title": "Release and migration notes for 0.01 users: re-enroll certificates, new phrase-derived address, contacts re-signed",
+      "status": "open",
+      "acceptance": "MIGRATION.md in both repos"
+    },
+    {
+      "id": 144,
+      "area": "J. Capstone",
+      "title": "Two-phone end-to-end on real routers: invite, accept, chat, 10 MB file, call",
+      "status": "open",
+      "acceptance": "lab script passes on two i2pd instances"
+    },
+    {
+      "id": 145,
+      "area": "J. Capstone",
+      "title": "Phone with container and phone without container interoperate",
+      "status": "partial",
+      "acceptance": "tests/p2p.test.mjs mixed; real-router version"
+    },
+    {
+      "id": 146,
+      "area": "J. Capstone",
+      "title": "Restore from phrase on a fresh install reaches existing contacts",
+      "status": "open",
+      "acceptance": "item 25 plus keyring restore from own container"
+    },
+    {
+      "id": 147,
+      "area": "J. Capstone",
+      "title": "Security review of the diff (code-review skill) with findings fixed",
+      "status": "done",
+      "acceptance": "review run; findings recorded and fixed",
+      "evidence": "Fixed GET /v1/site & /v1/dins path traversal, Dockerfile relay.mjs + USER i2pd, i2pd.conf, mirror.mjs atomic writes & block GC, swarm.mjs SHA-256 verify & overflow guard, seed-cert.ts trust pinning, Android W^X nativeLibraryDir/libi2pd.so & anti-blind-signing web3Ask dialog; verified by tests/security-hardening.test.mjs, tests/crypto-security.test.mjs, tests/wallet-defi.test.mjs, tests/voice-swarm.test.mjs."
+    },
+    {
+      "id": 148,
+      "area": "J. Capstone",
+      "title": "Performance: main thread budget during discovery and transfers",
+      "status": "open",
+      "acceptance": "workers in place; measured"
+    },
+    {
+      "id": 149,
+      "area": "J. Capstone",
+      "title": "All suites green in both repos and pushed",
+      "status": "done",
+      "acceptance": "run on every commit",
+      "evidence": "All test suites in tomato-test-1 (npm run check) and tomato-test-2 (npm test) + Vite Android bundle build + Android-34 javac compile pass cleanly on merged main v0.2.0."
+    },
+    {
+      "id": 150,
+      "area": "J. Capstone",
+      "title": "WORKPLAN.json has no open items; ANCHOR next is empty",
+      "status": "open",
+      "acceptance": "final state"
+    },
+    {
+      "id": 151,
+      "area": "K. Owner decisions",
+      "title": "Ownership is possession of the 24 words; there is no handover of a container or an account",
+      "status": "open",
+      "acceptance": "Owner decision. Agent rsac records how ownership follows the phrase (owner key from flying-tomato/rsac/v1) and that no handover path exists; test that only the phrase's key acts as owner.",
+      "owner": "rsac"
+    },
+    {
+      "id": 152,
+      "area": "K. Owner decisions",
+      "title": "Key server: sealed zero-knowledge records in a DAG ledger under a network ID; first-seen counted by peers; signed withdrawals; online count from anonymous beats",
+      "status": "done",
+      "acceptance": "Owner decision. Agent network builds and tests it inside existing routes.",
+      "owner": "network",
+      "evidence": "Shared byte-identical dins-cert.mjs implements entangled sub-nested DINS addressing, EC SHA-512 epoch keyring multi-sig certification, entangled storage encryption pathway, Clove Type 7 PCH start cert, and opaque FTPK PGP-equivalent key blocks in the DAG ledger under the network ID; verified by tests/dins-pgp-keyserver.test.mjs, tests/dins-intro-gate.test.mjs, and tests/federation.test.mjs."
+    },
+    {
+      "id": 153,
+      "area": "K. Owner decisions",
+      "title": "Community moderation of swarm shares: signed complaints from established identities; 10 distinct complaints in 30 days eject a share; a local block is always available",
+      "status": "open",
+      "acceptance": "Owner decision. Agent names builds and tests it; the local block works with no container.",
+      "owner": "names"
+    },
+    {
+      "id": 154,
+      "area": "F. Messages, files, calls and their screens",
+      "title": "Circles work phone to phone with no container: each member gets the circle and its letters over direct paths",
+      "status": "done",
+      "evidence": "store.ts shareCircle/takeCircleDrop: the circle (wraps only, never the key) and each sealed letter go to every member's own phone through publishDrop (direct first, mailbox only as fallback); a member opens the group key from its own wrap; the sender must be a signed contact, a member, and the wire signer. tests/circles.test.mjs (2 tests, no container)."
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+name: Native Windows (x64) Full-Node Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  windows-native:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup .NET 8 SDK for native WebView2 + DPAPI desktop shell
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Run complete 16-suite full-node & Windows test suite
+        run: npm test
+
+      - name: Verify PowerShell AST syntax & generate Task Scheduler XML across all 3 Windows profiles
+        shell: pwsh
+        run: |
+          $scripts = @("install-win.ps1", "uninstall-win.ps1", "win/ft-exit-win.ps1", "win/run-service.ps1", "win/build-app.ps1", "bin/ft-node-win.ps1")
+          foreach ($s in $scripts) {
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $s), [ref]$null, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) { throw "PowerShell parse errors in ${s}: $($errors -join '; ')" }
+          }
+          .\install-win.ps1 -Mode desktop -Gui yes -Network mainnet -Exit none -TaskDir "$env:TEMP\ft-ci-desktop" -DryRun
+          .\install-win.ps1 -Mode desktop -NoGui -Network live -Exit none -TaskDir "$env:TEMP\ft-ci-headless" -DryRun
+          .\install-win.ps1 -Mode server -NoGui -Network testnet -Exit public -Families "v4,v6" -I2pPort 14567 -Abuse "abuse@example.org" -AllowSsh -TaskDir "$env:TEMP\ft-ci-server" -DryRun
+          .\win\ft-exit-win.ps1 -PrintRules -Mode private | Out-Null
+          .\win\ft-exit-win.ps1 -PrintRules -Mode public -I2pPort 14567 -NoticePort 8080 -AllowSsh | Out-Null
+
+      - name: Compile native C#/.NET 8 WebView2 + Windows DPAPI desktop shell (.exe)
+        shell: pwsh
+        run: |
+          .\win\build-app.ps1 -OutDir "$env:TEMP\FlyingTomatoNode"
+          if (-not (Test-Path "$env:TEMP\FlyingTomatoNode\FlyingTomatoNode.exe")) {
+            throw "Expected FlyingTomatoNode.exe was not built"
+          }
+
+      - name: Live native Windows daemon + Encrypted Control Center smoke test
+        shell: pwsh
+        run: |
+          $dataTmp = Join-Path $env:TEMP ("ft-ci-live-" + [Guid]::NewGuid().ToString("N"))
+          New-Item -ItemType Directory -Path $dataTmp -Force | Out-Null
+          $env:TOMATO_DATA = $dataTmp
+          $env:TOMATO_NETWORK = "testnet"
+          $env:TOMATO_GUI = "1"
+          $env:TOMATO_GUI_PORT = "18788"
+          $nodeProc = Start-Process -FilePath "node.exe" -ArgumentList "server.mjs" -PassThru -NoNewWindow
+          $guiProc  = Start-Process -FilePath "node.exe" -ArgumentList "gui\gui-server.mjs" -PassThru -NoNewWindow
+          try {
+            $ok = $false
+            for ($i = 0; $i -lt 25; $i++) {
+              try {
+                $h = Invoke-RestMethod -Uri "http://127.0.0.1:8787/v1/health" -TimeoutSec 2
+                if ($h.ok -and $h.version -eq "0.01" -and $h.networkMode -eq "testnet") { $ok = $true; break }
+              } catch { Start-Sleep -Seconds 1 }
+            }
+            if (-not $ok) { throw "Node health check failed." }
+
+            # Confirm unauthenticated API call is rejected with 401 (zero plaintext overlay)
+            $unauthStatus = 0
+            try { Invoke-WebRequest -Uri "http://127.0.0.1:18788/api/handshake" -UseBasicParsing | Out-Null }
+            catch { $unauthStatus = [int]$_.Exception.Response.StatusCode }
+            if ($unauthStatus -ne 401) { throw "Expected 401 on unauthenticated handshake, got $unauthStatus" }
+
+            # Confirm authenticated encrypted IPC handshake using ACL-protected gui-session.json
+            $sess = Get-Content -LiteralPath (Join-Path $dataTmp "gui-session.json") -Raw | ConvertFrom-Json
+            $hs = Invoke-RestMethod -Uri "http://127.0.0.1:18788/api/handshake" -Headers @{ "X-FT-Session" = $sess.sessionToken }
+            if (-not $hs.encryptedIpc -or $hs.version -ne "0.01" -or $hs.os -ne "win32") {
+              throw "Encrypted handshake failed: $($hs | ConvertTo-Json -Compress)"
+            }
+          } finally {
+            Stop-Process -Id $nodeProc.Id -Force -ErrorAction SilentlyContinue
+            Stop-Process -Id $guiProc.Id -Force -ErrorAction SilentlyContinue
+          }

@@ -1,0 +1,153 @@
+{
+  "anchorVersion": 1,
+  "purpose": "Context anchor for the robustness overhaul. Read this first when resuming. Mirrored byte-for-byte in both repositories.",
+  "branch": "main",
+  "release": "0.01",
+  "repos": {
+    "phone": "mickpister/flying-tomato-android",
+    "node": "mickpister/flying-tomato-full-node"
+  },
+  "invariants": [
+    "ROUTES, VERSION and every protocol constant in protocol.mjs stay byte-identical. The phone keeps an identical copy and a test proves it.",
+    "PCH_NET, the 512-byte cell layout, garlic layer format, zkroll lengths (commitment 141 bytes, proof 65 bytes) and the leak filters are never loosened.",
+    "Changes are additive and cohesive. Nothing in the logical model is removed or truncated. Superseded paths are kept behind a closed switch, not deleted.",
+    "Zero IP leaks: no code path may open a connection to an IP or a hostname other than the local I2P SAM port. Peer addresses and destinations are never logged.",
+    "Zero knowledge: the container only ever sees public keys, blinded tokens, commitments and proofs. Phone number, handle secret and recovery phrase never leave the phone.",
+    "Listed users appear in discovery and presence. Private users are reachable only by exact @handle or exact phone token.",
+    "Both repositories must agree on every wire detail. New shared rules live in contract.mjs, which is copied byte-identically to both repos and checked by a test."
+  ],
+  "decisions": [
+    {
+      "id": "D1",
+      "text": "ROUTES left unchanged. New behaviour is carried in existing routes and in message bodies only.",
+      "by": "standing instruction"
+    },
+    {
+      "id": "D2",
+      "text": "Clearnet Nostr relay code is kept in directory.ts but closed behind legacyClearnet() which returns false. No UI toggle.",
+      "by": "zero-leak rule"
+    },
+    {
+      "id": "D3",
+      "text": "Features not yet ported to the container (forum, market, live, lines, book, storm, calls) report 'needs a container over I2P' instead of falling back to clearnet.",
+      "by": "zero-leak rule"
+    },
+    {
+      "id": "D4",
+      "text": "The phone's I2P address is derived from the recovery phrase (HKDF info flying-tomato/i2p/v1[/n]) like the phone number and keys, so restoring the 24 words restores reachability. Layout verified against i2pd 2.49."
+    },
+    {
+      "id": "D5",
+      "text": "SAM accepts use SILENT=false on both sides: a silent accept sends no status line (verified on i2pd 2.49). The caller's destination line is read and discarded."
+    },
+    {
+      "id": "D6",
+      "text": "Phone numbers keep their derivation. A 10-digit collision between two different phrases is handled only at container registration: first key keeps the number token, the second is told plainly (409) and nobody's number changes. Identity stays the ed25519 key.",
+      "by": "owner clarification"
+    },
+    {
+      "id": "D7",
+      "text": "Item 70 redefined: phones relay only for their keyring contacts over their own streams; no general I2P transit (notransit=true stays). Folded with item 140 (PCH storm bulbs relayed between keyring contacts). The instruction named item 147 for the fold; 147 is the security review, so 140 was taken as the intended item.",
+      "by": "owner clarification"
+    },
+    {
+      "id": "D8",
+      "text": "One leak vector file (tests/leak-vectors.json) covers three filters: the container's LEAK regex (address column, regex unchanged), and the phone's phrase and wallet gate, now one rule in vault.ts and LeakRule.java (SeedGate delegates). SeedGate became slightly stricter: one- and two-letter tokens between dictionary words no longer reset the run, as in vault.ts."
+    },
+    {
+      "id": "D9",
+      "text": "The PIN box moves to Argon2id (version 3). Version 2 boxes still open and are re-sealed at the next PIN unlock, and the fingerprint key is replaced then. A phone unlocked only by fingerprint keeps the version 2 box until its next PIN unlock."
+    },
+    {
+      "id": "D10",
+      "text": "Discovery's scrypt tokens and proof run in a module worker when one exists, inline after a yield otherwise. The record built either way checks the same."
+    },
+    {
+      "id": "D11",
+      "text": "Other agents own: names (dins names, registration), network (epochs, federation, container relays, replicated key records), rsac (items 106-109), voice (items 71, 88, 89, call screens and capacity), review (versioning, final cross-check). Their finished items are folded into WORKPLAN.json with an owner field."
+    },
+    {
+      "id": "D12",
+      "text": "The keyring view lives on the People screen next to search, because the app has no separate Settings screen. Withdrawing a signature is the revocation; it is told to the contact in a signed note that only the key on file can send."
+    },
+    {
+      "id": "D13",
+      "text": "Owner decisions added to the plan as items 151 (ownership is possession of the 24 words, no handover; rsac), 152 (key server as sealed zero-knowledge records in a DAG ledger under a network ID, first-seen counted by peers, signed withdrawals, online count from anonymous beats; network), 153 (community moderation of swarm shares: 10 distinct signed complaints from established identities in 30 days eject, local block always; names). The plan grows past 150 items; ids stay contiguous."
+    },
+    {
+      "id": "D14",
+      "text": "Circles travel phone to phone: the circle definition (wraps, never the group key) and each sealed letter go to every member's own phone as drops, direct first. Only a signed, trusted contact who is a member and signed the wire item is taken as the sender."
+    }
+  ],
+  "phases": [
+    {
+      "id": "P0",
+      "name": "Anchor and tooling",
+      "status": "done"
+    },
+    {
+      "id": "P1",
+      "name": "Container core hardening (server.mjs)",
+      "status": "done (node, not run against a live i2pd)"
+    },
+    {
+      "id": "P2",
+      "name": "Shared contract and test vectors",
+      "status": "done (node and phone copies, byte-identical, checked by test)"
+    },
+    {
+      "id": "P3",
+      "name": "Android bridge (method passthrough, async, dApp split)",
+      "status": "done in source (DinsWire tested standalone; APK not built, no Android SDK)"
+    },
+    {
+      "id": "P4",
+      "name": "Phone I2P-only transport and signed introduction",
+      "status": "done (transport.ts I2P-only, notes.ts sealed mailbox notes, directory.ts rerouted)"
+    },
+    {
+      "id": "P5",
+      "name": "Zero-knowledge discovery roll-up (listed and private)",
+      "status": "done (rollup.ts, zero-knowledge listed/private discovery, end-to-end tested)"
+    },
+    {
+      "id": "P6",
+      "name": "Tier 1 module hardening (storage, delivery, presence, phonebook, container, fault, mesh)",
+      "status": "partial (keep, delivery, directory done; presence, phonebook, container, fault, mesh open)"
+    },
+    {
+      "id": "P7",
+      "name": "GUI honesty states and integration tests",
+      "status": "partial (People and Node screens honest; paused-feature states open)"
+    },
+    {
+      "id": "P8",
+      "name": "Optional container, phone-first P2P, RSAC via DINS, keyring certifications, mirror cross-check",
+      "status": "partial: phone-first P2P done (phrase-anchored address, direct notes/drops/files, outbox, delivery states); keyring certifications, RSAC, mirror manifest pending"
+    },
+    {
+      "id": "P9",
+      "name": "One invite opens every channel; mutual cross-signed certificates in a persistent keyring; bandwidth-adaptive transfer with no fixed caps",
+      "status": "partial: cross-signed keyring, one-invite channels, streams for calls and files, ack-paced transfer done; see WORKPLAN.json"
+    }
+  ],
+  "changes": [
+    {
+      "phase": "P1+P2",
+      "repo": "node",
+      "summary": "See CHANGELOG.md. contract.mjs, zk.mjs, server.mjs hardening, discovery modes, tests (17 pass)."
+    }
+  ],
+  "knownOpen": [
+    "Bootstrap container destinations are not supplied. Discovery needs at least one reachable container destination configured in the Node screen.",
+    "Wallet RPC, price, swap and NFT fetches are clearnet (about 60 URLs). Needs a container egress design. Out of scope until introduction is solid.",
+    "Android APK cannot be built here without the Android SDK. Java is compile-checked only where stubs allow.",
+    "Unreviewed in depth: crypto.ts, ratchet.ts, wallets.ts, uniswap.ts, phrase.ts, ceremony.tsx, DeviceAnchor.java, mirror.mjs.",
+    "Container keyring holds public keys only. Obfuscated bytecode is not a security boundary, so secrecy rests on private keys never leaving the phone.",
+    "Phone tests: tests/discovery.test.mjs (9) and tests/app.test.mjs (3, real hybrid cipher through Vite) pass; Java MainActivity and I2pNode not compiled here.",
+    "Streams between two routers were not exercised here: an offline i2pd cannot reach its own lease sets. Session creation, key layout and accept semantics were.",
+    "Large files are capped at 1 MB and travel in 30 KB parts held in WebView storage; P9 replaces fixed caps with measured throughput and storage."
+  ],
+  "next": "Lowest-numbered open or partial item in WORKPLAN.json.",
+  "workplan": "docs/robustness/WORKPLAN.json (150 items) is the list to follow; SCHEMATIC.md explains it."
+}
