@@ -1530,7 +1530,7 @@ export function buildExitNotice({ abuseContact, allowedPorts = [80, 443], organi
     customIntro ? String(customIntro).trim() : "",
     "This machine is a Flying Tomato exit relay.",
     "It carries other people's traffic over the Flying Tomato network, and the operator does not know who sent any connection.",
-    "Source code and protocol: https://github.com/mickpister/flying-tomato",
+    "Source code and protocol: https://github.com/mickpister/flying-tomato-full-node",
     `Allowed exit ports: ${portsText}.`,
     `Abuse contact: ${String(abuseContact || "").trim()}`,
     "This notice neither transfers legal responsibility nor prevents blocking, investigation, or takedown.",
@@ -1546,7 +1546,7 @@ export function verifyExitNotice(text, { abuseContact = "", allowedPorts = [80, 
   if (!lower.includes("flying tomato exit relay")) missing.push("exit-relay-statement");
   if (!lower.includes("other people's traffic") && !lower.includes("others' traffic")) missing.push("third-party-traffic-statement");
   if (!lower.includes("does not know") && !lower.includes("doesn't know")) missing.push("unknown-sender-statement");
-  if (!raw.includes("https://github.com/mickpister/flying-tomato")) missing.push("source-code-link");
+  if (!raw.includes("https://github.com/mickpister/flying-tomato-full-node")) missing.push("source-code-link");
   for (const p of allowedPorts) {
     const portNum = Number(p);
     if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535 || !new RegExp(`\\b${portNum}\\b`).test(raw)) {
