@@ -230,6 +230,19 @@ export const RELAY_REGISTRY = Object.freeze({
     ]),
     chainlinkUsdFeed: "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c",
   }),
+  btc_local: Object.freeze({
+    id: "btc_local",
+    name: "Bitcoin Flying Tomato Local Sovereign Full Node",
+    family: "btc_local",
+    chainId: 0,
+    symbol: "BTC",
+    decimals: 8,
+    dins: "btc.rpc.bridge.tomato",
+    sovereignLoopback: true,
+    requireExitVpn: false,
+    source: "https://github.com/mickpister/bitcoin-flying-tomato",
+    relays: Object.freeze(["http://127.0.0.1:8332"]),
+  }),
   sol: Object.freeze({
     id: "sol",
     name: "Solana Mainnet-Beta",
@@ -335,6 +348,19 @@ export const SAFE_BTC_ACTIONS = new Set([
   "btc_utxo",
   "btc_tx",
   "btc_broadcast",
+]);
+
+export const SAFE_BTC_LOCAL_METHODS = new Set([
+  "getblockchaininfo",
+  "getblockcount",
+  "getnetworkinfo",
+  "getmempoolinfo",
+  "estimatesmartfee",
+  "getrawtransaction",
+  "sendrawtransaction",
+  "testmempoolaccept",
+  "validateaddress",
+  "derivepq2matoaddress",
 ]);
 
 export function resolveBridgeDins(dinsOrChain) {
@@ -885,8 +911,8 @@ export function assertSafeBridgePayload(payload) {
     assertSafeAptPath(payload.path);
   }
   if (action === "rpc") {
-    const chain = RELAY_REGISTRY[String(payload.chain || "").toLowerCase()];
-    if (!chain) throw new Error(`Unknown bridge chain: ${payload.chain}`);
+    const chain = resolveBridgeDins(payload.chain || payload.dins);
+    if (!chain) throw new Error(`Unknown bridge chain: ${payload.chain || payload.dins}`);
     const method = String(payload.method || "");
     if (chain.family === "evm" && !SAFE_EVM_RPC_METHODS.has(method)) {
       throw new Error(`Disallowed EVM RPC method on bridge: ${method}`);
@@ -896,6 +922,9 @@ export function assertSafeBridgePayload(payload) {
     }
     if (chain.family === "btc" && !SAFE_BTC_ACTIONS.has(method)) {
       throw new Error(`Disallowed Bitcoin relay action on bridge: ${method}`);
+    }
+    if (chain.family === "btc_local" && !SAFE_BTC_LOCAL_METHODS.has(method)) {
+      throw new Error(`Disallowed local Bitcoin Flying Tomato RPC method on bridge: ${method}`);
     }
   }
   return true;

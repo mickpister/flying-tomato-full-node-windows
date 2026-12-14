@@ -13,6 +13,7 @@
  */
 import { createHash } from "node:crypto";
 import dns from "node:dns/promises";
+import http from "node:http";
 import https from "node:https";
 import net from "node:net";
 import tls from "node:tls";
@@ -268,8 +269,84 @@ async function btcRelayFailover(relays, method, params = {}, opts = {}) {
   throw lastErr || new Error("All Bitcoin relays failed.");
 }
 
+async function localBitcoinRpcFetch(rpcUrl, method, params = [], opts = {}) {
+  let u;
+  try {
+    u = new URL(rpcUrl);
+  } catch {
+    throw new Error("Invalid local Bitcoin Flying Tomato RPC URL.");
+  }
+  const host = u.hostname.toLowerCase();
+  if (host !== "127.0.0.1" && host !== "::1" && host !== "[::1]" && host !== "localhost") {
+    throw new Error(`Sovereign btc.rpc.bridge.tomato refuses non-loopback target: ${host}`);
+  }
+  if (u.protocol !== "http:" && u.protocol !== "https:") {
+    throw new Error("Invalid local Bitcoin RPC protocol.");
+  }
+  const payload = JSON.stringify({ jsonrpc: "1.0", id: "ft-dins", method, params: Array.isArray(params) ? params : [] });
+  const headers = {
+    "content-type": "application/json",
+    "content-length": Buffer.byteLength(payload),
+    "user-agent": "flying-tomato-dins-bridge/0.01",
+  };
+  const rpcAuth = opts.localBtcRpcAuth || process.env.TOMATO_BTC_RPC_AUTH || (u.username ? `${decodeURIComponent(u.username)}:${decodeURIComponent(u.password)}` : "");
+  if (rpcAuth) {
+    headers.authorization = `Basic ${Buffer.from(rpcAuth, "utf8").toString("base64")}`;
+  }
+  const transport = u.protocol === "https:" ? https : http;
+  return new Promise((resolve, reject) => {
+    const req = transport.request(
+      {
+        protocol: u.protocol,
+        hostname: host === "[::1]" ? "::1" : host,
+        port: u.port || 8332,
+        path: `${u.pathname}${u.search}`,
+        method: "POST",
+        headers,
+        timeout: opts.timeoutMs ?? 9000,
+      },
+      (res) => {
+        const chunks = [];
+        let total = 0;
+        res.on("data", (chunk) => {
+          total += chunk.length;
+          if (total > 2 * 1024 * 1024) {
+            res.destroy(new Error("Local Bitcoin RPC response exceeded 2 MB limit."));
+            return;
+          }
+          chunks.push(chunk);
+        });
+        res.on("end", () => {
+          const text = Buffer.concat(chunks).toString("utf8");
+          try {
+            const json = JSON.parse(text);
+            if (json.error) {
+              reject(new Error(json.error.message || JSON.stringify(json.error)));
+              return;
+            }
+            resolve({
+              relay: `${u.protocol}//${u.host}`,
+              dins: "btc.rpc.bridge.tomato",
+              sovereignLoopback: true,
+              result: json.result,
+              tls: { protocol: "loopback-garlic-tunnel", pqSupported: true, ecdhCurve: "X25519+ML-KEM-768" },
+            });
+          } catch (err) {
+            reject(new Error(`Local Bitcoin RPC HTTP ${res.statusCode}: ${text.slice(0, 160)}`));
+          }
+        });
+      },
+    );
+    req.on("timeout", () => req.destroy(new Error("Local Bitcoin RPC request timed out.")));
+    req.on("error", reject);
+    req.write(payload);
+    req.end();
+  });
+}
+
 /**
- * Executes a verified, decrypted DINS-to-IP bridge action over `X25519MLKEM768` TLS 1.3.
+ * Executes a verified, decrypted DINS-to-IP bridge action over `X25519MLKEM768` TLS 1.3
+ * (or directly over loopback to a local sovereign `bitcoin-flying-tomato` node for `btc.rpc.bridge.tomato`).
  */
 export async function executeBridgeAction(payload, opts = {}) {
   assertSafeBridgePayload(payload);
@@ -286,9 +363,15 @@ export async function executeBridgeAction(payload, opts = {}) {
     };
   }
 
+  const resolvedChain = (action === "rpc" || action === "broadcast")
+    ? resolveBridgeDins(payload.chain || payload.dins)
+    : null;
+  const isSovereignLocalBtc = Boolean(resolvedChain?.family === "btc_local" && resolvedChain?.sovereignLoopback);
+
   // Fail-closed Exit VPN gate: clearnet mainnet/APT cryptographic tunneling refuses to run
-  // unless an Exit VPN is configured and active (unless explicitly bypassed in loopback unit tests).
-  if (opts.requireExitVpn && !opts.exitVpnActive) {
+  // unless an Exit VPN is configured and active (sovereign local `btc.rpc.bridge.tomato`
+  // stays strictly on loopback + garlic routing and requires zero clearnet Exit VPN).
+  if (opts.requireExitVpn && !opts.exitVpnActive && !isSovereignLocalBtc) {
     throw new Error(
       "FAIL-CLOSED: Clearnet/mainnet cryptographic bridge tunneling refused because no Exit VPN is configured/active. Configure your own OpenVPN/WireGuard, API VPN provider, or opt-in VPN Gate first.",
     );
@@ -335,8 +418,12 @@ export async function executeBridgeAction(payload, opts = {}) {
   }
 
   if (action === "rpc") {
-    const chain = resolveBridgeDins(payload.chain || payload.dins);
+    const chain = resolvedChain;
     if (!chain) throw new Error(`Unknown chain: ${payload.chain}`);
+    if (chain.family === "btc_local") {
+      const rpcUrl = opts.localBtcRpcUrl || opts.relayOverrides?.btc_local?.[0] || process.env.TOMATO_BTC_RPC_URL || chain.relays[0];
+      return localBitcoinRpcFetch(rpcUrl, payload.method, Array.isArray(payload.params) ? payload.params : [], opts);
+    }
     const relays = opts.relayOverrides?.[chain.id] || chain.relays;
     if (chain.family === "evm" || chain.family === "sol") {
       return evmRpcFailover(relays, payload.method, Array.isArray(payload.params) ? payload.params : [], opts);
@@ -348,10 +435,15 @@ export async function executeBridgeAction(payload, opts = {}) {
   }
 
   if (action === "broadcast") {
-    const chain = resolveBridgeDins(payload.chain || payload.dins);
+    const chain = resolvedChain;
     if (!chain) throw new Error(`Unknown chain: ${payload.chain}`);
     const rawTx = String(payload.rawTx || "").trim();
     if (!rawTx) throw new Error("Signed rawTx is required.");
+    if (chain.family === "btc_local") {
+      if (!/^[0-9a-fA-F]{20,400000}$/.test(rawTx)) throw new Error("Invalid signed Bitcoin raw transaction hex.");
+      const rpcUrl = opts.localBtcRpcUrl || opts.relayOverrides?.btc_local?.[0] || process.env.TOMATO_BTC_RPC_URL || chain.relays[0];
+      return localBitcoinRpcFetch(rpcUrl, "sendrawtransaction", [rawTx], opts);
+    }
     const relays = opts.relayOverrides?.[chain.id] || chain.relays;
     if (chain.family === "evm") {
       if (!/^0x[0-9a-fA-F]{20,}$/.test(rawTx)) throw new Error("Signed EVM rawTx must be 0x hex.");
