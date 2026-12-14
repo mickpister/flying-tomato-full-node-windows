@@ -19,12 +19,15 @@ import {
   DINS_CERT_CLOVE,
   GENESIS_ANCHOR,
   GENESIS_FLOOR_MS,
+  decodeEpochCheckpoint,
   dinsDagKeys,
   openCertifiedPchStart,
+  verifyEpochCheckpoint,
   verifyEpochKeyringCert,
   verifyPgpKeyBlockOuter,
   verifyPublicDinsListing,
 } from "./dins-cert.mjs";
+import { createOracleDaemon } from "./oracle-daemon.mjs";
 import { DIST_PARAMS, answerStorageChallenge, buildSwarmCellMerkle, isComputeEligible, storageChallengeIndices } from "./distributed.mjs";
 import { createPortDaemon, PortdRefused } from "./portd.mjs";
 import {
@@ -290,6 +293,13 @@ let cachedBridgeKem = null;
 function getBridgeKem() {
   if (!cachedBridgeKem) cachedBridgeKem = deriveBridgeKemFromEdSecret(keys.edSecret);
   return cachedBridgeKem;
+}
+let cachedOracleDaemon = null;
+function getOracleDaemon() {
+  if (!cachedOracleDaemon) {
+    cachedOracleDaemon = createOracleDaemon({ dataDir: DATA, keys });
+  }
+  return cachedOracleDaemon;
 }
 const seenBridgeReqIds = new Map(); // reqId -> expiresAt
 const BRIDGE_REQID_TTL_MS = 5 * 60 * 1000 + 30_000;
@@ -1745,18 +1755,21 @@ async function route(method, url, body) {
     try {
       const exitVpnState = createExitVpnManager({ dataDir: DATA }).status();
       const ownerPub = rsacOwner();
+      const act = String(opened.payload?.action || "");
+      const isZeroEgressRead = act === "catalog" || act === "oracle.checkpoint" || act === "oracle.history";
       if (
-        opened.payload?.action !== "catalog" &&
+        !isZeroEgressRead &&
         exitVpnState.exitMode === "private" &&
         ownerPub &&
-        opened.clientEdPub &&
-        opened.clientEdPub !== ownerPub
+        (!opened.clientEdPub || opened.clientEdPub !== ownerPub)
       ) {
-        throw new Error("Refused: Exit VPN is in PRIVATE mode (restricted to owner container only).");
+        throw new Error("Refused: Exit VPN is in PRIVATE mode (requires signed owner clientEdPub attestation).");
       }
+      const oracle = getOracleDaemon();
       const result = await executeBridgeAction(opened.payload, {
         requireExitVpn: true,
         exitVpnActive: exitVpnState.clearnetTunnelAllowed,
+        getOracleCheckpoint: (ep) => (ep === null || ep === undefined ? oracle.getLatest() : oracle.getEpoch(ep)),
       });
       return sealBridgeResponse({
         resKey: opened.resKey,
@@ -2354,6 +2367,86 @@ async function route(method, url, body) {
         merkle: dagPath?.merkle || fed.merkle(e.id),
         path: dagPath,
       };
+    }
+    if (mode === "ckpt-latest") {
+      take("discover-ckpt", 120, 2);
+      const latest = fed.latestLedgerCheckpoint();
+      return {
+        checkpoint: latest,
+        dag: fed.canonicalDagRoot(),
+      };
+    }
+    if (mode === "ckpt-get") {
+      take("discover-ckpt", 120, 2);
+      const ep = Math.floor(Number(body.epoch30));
+      if (!Number.isSafeInteger(ep) || ep < 0) throw new Refused("Valid epoch30 is required.");
+      const got = fed.ledgerCheckpoint(ep);
+      if (!got) throw new Refused("No 30-minute epoch checkpoint found for that epoch30.", 404);
+      return got;
+    }
+    if (mode === "ckpt-submit") {
+      take("discover-ckpt-submit", 12, 0.2);
+      const raw = body.checkpoint || body.record;
+      if (!raw || typeof raw !== "object") throw new Refused("Missing checkpoint payload.");
+      const decoded = typeof raw.rawHex === "string" ? decodeEpochCheckpoint(raw.rawHex) : raw;
+      if (!decoded) throw new Refused("Malformed EpochCheckpointV1 binary encoding.");
+      const v = verifyEpochCheckpoint(decoded, { verifyPow: raw.verifyPow !== false, minQuorumSigs: 1 });
+      if (!v.ok) throw new Refused(`Invalid EpochCheckpointV1: ${v.reason}`, 403);
+      const out = fed.publish("ledger-ckpt", raw);
+      if (!out.ok) throw new Refused(out.why || "Checkpoint rejected by DAG.", 409);
+      return { ok: true, id: out.id, epoch30: v.epoch30, ckptHash: v.ckptHash, anchoredChains: v.anchoredChains, quorumSigs: v.quorumSigs };
+    }
+    if (mode === "oracle-latest") {
+      take("discover-oracle", 120, 2);
+      const oracle = getOracleDaemon();
+      const latest = oracle.getLatest();
+      if (!latest) throw new Refused("No verified 30-minute oracle checkpoint replicated yet.", 404);
+      const pqBundle = oracle.getPqBundle(latest.epoch30);
+      return {
+        checkpoint: latest,
+        pqBundleB64: pqBundle ? Buffer.from(pqBundle).toString("base64") : null,
+        replicatedLocal: true,
+        requireExitVpn: false,
+      };
+    }
+    if (mode === "oracle-epoch") {
+      take("discover-oracle", 120, 2);
+      const ep = Math.floor(Number(body.epoch30));
+      if (!Number.isSafeInteger(ep) || ep < 0) throw new Refused("Valid epoch30 is required.");
+      const oracle = getOracleDaemon();
+      const got = oracle.getEpoch(ep);
+      if (!got) throw new Refused("No verified 30-minute oracle checkpoint for that epoch30.", 404);
+      const pqBundle = oracle.getPqBundle(ep);
+      return {
+        checkpoint: got,
+        pqBundleB64: pqBundle ? Buffer.from(pqBundle).toString("base64") : null,
+        replicatedLocal: true,
+        requireExitVpn: false,
+      };
+    }
+    if (mode === "oracle-headers") {
+      take("discover-oracle", 120, 2);
+      return { headers: getOracleDaemon().getHeaders(body.limit) };
+    }
+    if (mode === "oracle-gossip") {
+      take("discover-oracle-gossip", 30, 0.5);
+      const oracle = getOracleDaemon();
+      if (body.observation) {
+        const res = oracle.ingestObservation(body.observation);
+        if (!res.ok) throw new Refused(`Invalid oracle observation: ${res.reason}`, 403);
+        fed.publish("oracle-obs", body.observation);
+        return res;
+      }
+      if (body.checkpoint) {
+        const pqBytes = typeof body.pqBundleB64 === "string" && body.pqBundleB64.length > 0
+          ? new Uint8Array(Buffer.from(body.pqBundleB64, "base64"))
+          : null;
+        const res = oracle.ingestCheckpoint(body.checkpoint, { pqBundleBytes: pqBytes });
+        if (!res.ok) throw new Refused(`Invalid oracle checkpoint: ${res.reason}`, 403);
+        fed.publish("oracle-ckpt", res.checkpoint);
+        return { ok: true, epoch30: res.epoch30, checkpointDigest: res.checkpoint.checkpointDigest, merged: Boolean(res.merged) };
+      }
+      throw new Refused("Provide observation or checkpoint for oracle-gossip.");
     }
     if (mode === "anon-beat") return anonBeat(body);
     if (mode === "online") {

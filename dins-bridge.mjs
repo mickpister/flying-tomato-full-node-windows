@@ -70,7 +70,9 @@ export const RELAY_SOURCES = Object.freeze({
   solana: "https://github.com/anza-xyz/agave + https://github.com/jito-foundation",
   uniswap: "https://github.com/Uniswap/universal-router + https://github.com/Uniswap/contracts",
   oracles: "https://github.com/smartcontractkit/chainlink + https://github.com/pyth-network/pyth-crosschain",
+  sovereignFullNodes: "https://github.com/mickpister/bitcoin-flying-tomato + local loopback Reth/Geth/Lighthouse/Agave/Litecoin/Monero/Zcash full nodes",
   debianApt: "https://www.debian.org/mirror/list + https://security.debian.org (GPG-signed Debian APT repositories)",
+  ubuntuApt: "https://launchpad.net/ubuntu/+archivemirrors + https://security.ubuntu.com (GPG-signed Ubuntu APT repositories)",
 });
 
 export const RELAY_REGISTRY = Object.freeze({
@@ -90,6 +92,13 @@ export const RELAY_REGISTRY = Object.freeze({
       "https://cloudflare-eth.com",
     ]),
     chainlinkUsdFeed: "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419",
+    chainlinkRpcChain: "eth",
+    slot0Pool: Object.freeze({
+      address: "0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640", // USDC/WETH 0.05%
+      decimals0: 6,
+      decimals1: 18,
+      invert: true,
+    }),
     uniswap: Object.freeze({
       swapRouter02: "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
       universalRouter: "0x3fC91A3afd70395Cd496C647d5a6CC9D4B2b7FAD",
@@ -115,8 +124,16 @@ export const RELAY_REGISTRY = Object.freeze({
       "https://mainnet.base.org",
       "https://base-rpc.publicnode.com",
       "https://base.llamarpc.com",
+      "https://1rpc.io/base",
     ]),
     chainlinkUsdFeed: "0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70",
+    chainlinkRpcChain: "base",
+    slot0Pool: Object.freeze({
+      address: "0xd0b53D9277642d899DF5C87A3966A349A798F224", // WETH/USDC 0.05%
+      decimals0: 18,
+      decimals1: 6,
+      invert: false,
+    }),
     uniswap: Object.freeze({
       swapRouter02: "0x2626664c2603336E57B271c5C0b26F421741e481",
       universalRouter: "0x3fC91A3afd70395Cd496C647d5a6CC9D4B2b7FAD",
@@ -142,8 +159,16 @@ export const RELAY_REGISTRY = Object.freeze({
       "https://arb1.arbitrum.io/rpc",
       "https://arbitrum-one-rpc.publicnode.com",
       "https://arbitrum.llamarpc.com",
+      "https://1rpc.io/arb",
     ]),
     chainlinkUsdFeed: "0x639Fe6ab55C921f74e7fac1ee960C0B6293ba612",
+    chainlinkRpcChain: "arb",
+    slot0Pool: Object.freeze({
+      address: "0xC6962004f452bE9203591991D15f6b388e09E8D0", // WETH/USDC 0.05%
+      decimals0: 18,
+      decimals1: 6,
+      invert: false,
+    }),
     uniswap: Object.freeze({
       swapRouter02: "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
       universalRouter: "0x5E325eDA8064b456f4781070C0738d849c824258",
@@ -169,8 +194,16 @@ export const RELAY_REGISTRY = Object.freeze({
       "https://mainnet.optimism.io",
       "https://optimism-rpc.publicnode.com",
       "https://optimism.llamarpc.com",
+      "https://1rpc.io/op",
     ]),
     chainlinkUsdFeed: "0x13e3Ee699D1909E989722E753853AE30b17e08c5",
+    chainlinkRpcChain: "op",
+    slot0Pool: Object.freeze({
+      address: "0x85149247691df622eaF1a8Bd0CaFd40BC45154a9", // WETH/USDC.e 0.05%
+      decimals0: 18,
+      decimals1: 6,
+      invert: false,
+    }),
     uniswap: Object.freeze({
       swapRouter02: "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
       universalRouter: "0xCb1355ff08Ab38bBCE60111F1bb2B784bE25D7e8",
@@ -196,8 +229,10 @@ export const RELAY_REGISTRY = Object.freeze({
       "https://polygon-bor-rpc.publicnode.com",
       "https://polygon-rpc.com",
       "https://polygon.llamarpc.com",
+      "https://1rpc.io/matic",
     ]),
     chainlinkUsdFeed: "0xAB594600376Ec9fD91F8e885dADF0CE036862dE0",
+    chainlinkRpcChain: "pol",
     uniswap: Object.freeze({
       swapRouter02: "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
       universalRouter: "0xec7BE89e9d109e7e3Fec59c222CF297125FEFda2",
@@ -229,19 +264,100 @@ export const RELAY_REGISTRY = Object.freeze({
       "bitcoin.aranguren.org:50002",
     ]),
     chainlinkUsdFeed: "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c",
+    chainlinkRpcChain: "eth",
   }),
   btc_local: Object.freeze({
     id: "btc_local",
     name: "Bitcoin Flying Tomato Local Sovereign Full Node",
     family: "btc_local",
+    rpcProtocol: "jsonrpc-1.0",
     chainId: 0,
     symbol: "BTC",
     decimals: 8,
     dins: "btc.rpc.bridge.tomato",
     sovereignLoopback: true,
     requireExitVpn: false,
+    envUrlKey: "TOMATO_BTC_RPC_URL",
+    envAuthKey: "TOMATO_BTC_RPC_AUTH",
     source: "https://github.com/mickpister/bitcoin-flying-tomato",
     relays: Object.freeze(["http://127.0.0.1:8332"]),
+  }),
+  eth_local: Object.freeze({
+    id: "eth_local",
+    name: "Ethereum Local Sovereign Full Node (Reth/Geth + Beacon CL)",
+    family: "evm_local",
+    rpcProtocol: "jsonrpc-2.0",
+    chainId: 1,
+    symbol: "ETH",
+    decimals: 18,
+    dins: "eth.local.bridge.tomato",
+    sovereignLoopback: true,
+    requireExitVpn: false,
+    envUrlKey: "TOMATO_ETH_RPC_URL",
+    beaconEnvUrlKey: "TOMATO_ETH_BEACON_URL",
+    defaultBeaconUrl: "http://127.0.0.1:5052",
+    source: RELAY_SOURCES.sovereignFullNodes,
+    relays: Object.freeze(["http://127.0.0.1:8545"]),
+  }),
+  base_local: Object.freeze({
+    id: "base_local",
+    name: "Base Local Sovereign Full Node (op-geth/op-reth)",
+    family: "evm_local",
+    rpcProtocol: "jsonrpc-2.0",
+    chainId: 8453,
+    symbol: "ETH",
+    decimals: 18,
+    dins: "base.local.bridge.tomato",
+    sovereignLoopback: true,
+    requireExitVpn: false,
+    envUrlKey: "TOMATO_BASE_RPC_URL",
+    source: RELAY_SOURCES.sovereignFullNodes,
+    relays: Object.freeze(["http://127.0.0.1:8546"]),
+  }),
+  arb_local: Object.freeze({
+    id: "arb_local",
+    name: "Arbitrum Local Sovereign Full Node (Nitro)",
+    family: "evm_local",
+    rpcProtocol: "jsonrpc-2.0",
+    chainId: 42161,
+    symbol: "ETH",
+    decimals: 18,
+    dins: "arb.local.bridge.tomato",
+    sovereignLoopback: true,
+    requireExitVpn: false,
+    envUrlKey: "TOMATO_ARB_RPC_URL",
+    source: RELAY_SOURCES.sovereignFullNodes,
+    relays: Object.freeze(["http://127.0.0.1:8547"]),
+  }),
+  op_local: Object.freeze({
+    id: "op_local",
+    name: "OP Mainnet Local Sovereign Full Node (op-geth/op-reth)",
+    family: "evm_local",
+    rpcProtocol: "jsonrpc-2.0",
+    chainId: 10,
+    symbol: "ETH",
+    decimals: 18,
+    dins: "op.local.bridge.tomato",
+    sovereignLoopback: true,
+    requireExitVpn: false,
+    envUrlKey: "TOMATO_OP_RPC_URL",
+    source: RELAY_SOURCES.sovereignFullNodes,
+    relays: Object.freeze(["http://127.0.0.1:8548"]),
+  }),
+  pol_local: Object.freeze({
+    id: "pol_local",
+    name: "Polygon Local Sovereign Full Node (Bor/Erigon)",
+    family: "evm_local",
+    rpcProtocol: "jsonrpc-2.0",
+    chainId: 137,
+    symbol: "POL",
+    decimals: 18,
+    dins: "pol.local.bridge.tomato",
+    sovereignLoopback: true,
+    requireExitVpn: false,
+    envUrlKey: "TOMATO_POL_RPC_URL",
+    source: RELAY_SOURCES.sovereignFullNodes,
+    relays: Object.freeze(["http://127.0.0.1:8549"]),
   }),
   sol: Object.freeze({
     id: "sol",
@@ -258,6 +374,69 @@ export const RELAY_REGISTRY = Object.freeze({
       "https://rpc.ankr.com/solana",
     ]),
     chainlinkUsdFeed: "0x4ffC43a60e009B551865A93d232E33Fce9f01507",
+    chainlinkRpcChain: "eth",
+  }),
+  sol_local: Object.freeze({
+    id: "sol_local",
+    name: "Solana Local Sovereign Full Node (Agave/Firedancer)",
+    family: "sol_local",
+    rpcProtocol: "jsonrpc-2.0",
+    chainId: 101,
+    symbol: "SOL",
+    decimals: 9,
+    dins: "sol.local.bridge.tomato",
+    sovereignLoopback: true,
+    requireExitVpn: false,
+    envUrlKey: "TOMATO_SOL_RPC_URL",
+    source: RELAY_SOURCES.sovereignFullNodes,
+    relays: Object.freeze(["http://127.0.0.1:8899"]),
+  }),
+  ltc_local: Object.freeze({
+    id: "ltc_local",
+    name: "Litecoin Local Sovereign Full Node (Litecoin Core)",
+    family: "utxo_local",
+    rpcProtocol: "jsonrpc-1.0",
+    chainId: 2,
+    symbol: "LTC",
+    decimals: 8,
+    dins: "ltc.local.bridge.tomato",
+    sovereignLoopback: true,
+    requireExitVpn: false,
+    envUrlKey: "TOMATO_LTC_RPC_URL",
+    envAuthKey: "TOMATO_LTC_RPC_AUTH",
+    source: RELAY_SOURCES.sovereignFullNodes,
+    relays: Object.freeze(["http://127.0.0.1:9332"]),
+  }),
+  xmr_local: Object.freeze({
+    id: "xmr_local",
+    name: "Monero Local Sovereign Full Node (monerod)",
+    family: "xmr_local",
+    rpcProtocol: "jsonrpc-2.0",
+    chainId: 128,
+    symbol: "XMR",
+    decimals: 12,
+    dins: "xmr.local.bridge.tomato",
+    sovereignLoopback: true,
+    requireExitVpn: false,
+    envUrlKey: "TOMATO_XMR_RPC_URL",
+    source: RELAY_SOURCES.sovereignFullNodes,
+    relays: Object.freeze(["http://127.0.0.1:18081/json_rpc"]),
+  }),
+  zec_local: Object.freeze({
+    id: "zec_local",
+    name: "Zcash Local Sovereign Full Node (zebrad/zcashd)",
+    family: "utxo_local",
+    rpcProtocol: "jsonrpc-1.0",
+    chainId: 133,
+    symbol: "ZEC",
+    decimals: 8,
+    dins: "zec.local.bridge.tomato",
+    sovereignLoopback: true,
+    requireExitVpn: false,
+    envUrlKey: "TOMATO_ZEC_RPC_URL",
+    envAuthKey: "TOMATO_ZEC_RPC_AUTH",
+    source: RELAY_SOURCES.sovereignFullNodes,
+    relays: Object.freeze(["http://127.0.0.1:8232"]),
   }),
   sepolia: Object.freeze({
     id: "sepolia",
@@ -273,6 +452,7 @@ export const RELAY_REGISTRY = Object.freeze({
       "https://rpc.sepolia.org",
     ]),
     chainlinkUsdFeed: "0x694AA1769357215DE4FAC081bf1f309aDC325306",
+    chainlinkRpcChain: "sepolia",
     uniswap: Object.freeze({
       swapRouter02: "0x3bFA4769FB09eefC5a80d6E87c3B9C650f7Ae48E",
       universalRouter: "0x3fC91A3afd70395Cd496C647d5a6CC9D4B2b7FAD",
@@ -289,26 +469,159 @@ export const RELAY_REGISTRY = Object.freeze({
     id: "debian",
     name: "Debian Signed APT Repositories (Active Container 0xe9dc)",
     family: "apt",
+    distro: "debian",
     dins: "apt.debian.bridge.tomato",
+    securityDins: "security.debian.bridge.tomato",
     source: RELAY_SOURCES.debianApt,
     relays: Object.freeze([
       "https://deb.debian.org",
       "https://security.debian.org",
       "https://ftp.debian.org",
     ]),
+    securityRelays: Object.freeze([
+      "https://security.debian.org",
+      "https://deb.debian.org",
+    ]),
+    allowedHosts: Object.freeze([
+      "deb.debian.org",
+      "security.debian.org",
+      "ftp.debian.org",
+      "apt.debian.bridge.tomato",
+      "security.debian.bridge.tomato",
+    ]),
     allowedPrefixes: Object.freeze(["/debian/", "/debian-security/"]),
+    dispositionCode: 0xe9dc,
+  }),
+  ubuntu: Object.freeze({
+    id: "ubuntu",
+    name: "Ubuntu Signed APT Repositories (Active Container 0xe9dc)",
+    family: "apt",
+    distro: "ubuntu",
+    dins: "apt.ubuntu.bridge.tomato",
+    securityDins: "security.ubuntu.bridge.tomato",
+    source: RELAY_SOURCES.ubuntuApt,
+    relays: Object.freeze([
+      "https://mirrors.edge.kernel.org",
+      "https://mirror.math.princeton.edu/pub",
+      "https://archive.ubuntu.com",
+      "https://ports.ubuntu.com",
+    ]),
+    securityRelays: Object.freeze([
+      "https://security.ubuntu.com",
+      "https://mirrors.edge.kernel.org",
+    ]),
+    allowedHosts: Object.freeze([
+      "archive.ubuntu.com",
+      "security.ubuntu.com",
+      "ports.ubuntu.com",
+      "mirrors.edge.kernel.org",
+      "apt.ubuntu.bridge.tomato",
+      "security.ubuntu.bridge.tomato",
+    ]),
+    allowedPrefixes: Object.freeze(["/ubuntu/", "/ubuntu-ports/"]),
     dispositionCode: 0xe9dc,
   }),
 });
 
-export function assertSafeAptPath(pathStr) {
+/**
+ * Universal Sovereign Full-Node Sidecar Profiles (hidden 0xeadd MINER/VALIDATOR disposition).
+ * Any unmodified full node binds its P2P + loopback RPC ports into the DINS virtual subnet
+ * with zero clearnet IP leakage and private-by-default (`dinsRelay: false`, `publicSearchable: false`).
+ */
+export const SOVEREIGN_SIDECAR_PROFILES = Object.freeze({
+  btc: Object.freeze({ id: "btc", localRoute: "btc.rpc.bridge.tomato", p2pPorts: Object.freeze([8333]), rpcPort: 8332, anchorType: 0x01, chainTag: "BTC\0", dispositionCode: 0xeadd }),
+  eth: Object.freeze({ id: "eth", localRoute: "eth.local.bridge.tomato", p2pPorts: Object.freeze([30303, 9000]), rpcPort: 8545, beaconPort: 5052, anchorType: 0x02, chainTag: "ETH\0", dispositionCode: 0xeadd }),
+  base: Object.freeze({ id: "base", localRoute: "base.local.bridge.tomato", p2pPorts: Object.freeze([30304, 9222]), rpcPort: 8546, anchorType: 0x02, chainTag: "BASE", dispositionCode: 0xeadd }),
+  arb: Object.freeze({ id: "arb", localRoute: "arb.local.bridge.tomato", p2pPorts: Object.freeze([30305]), rpcPort: 8547, anchorType: 0x02, chainTag: "ARB\0", dispositionCode: 0xeadd }),
+  op: Object.freeze({ id: "op", localRoute: "op.local.bridge.tomato", p2pPorts: Object.freeze([30306, 9223]), rpcPort: 8548, anchorType: 0x02, chainTag: "OP\0\0", dispositionCode: 0xeadd }),
+  pol: Object.freeze({ id: "pol", localRoute: "pol.local.bridge.tomato", p2pPorts: Object.freeze([30307, 26656]), rpcPort: 8549, anchorType: 0x02, chainTag: "POL\0", dispositionCode: 0xeadd }),
+  sol: Object.freeze({ id: "sol", localRoute: "sol.local.bridge.tomato", p2pPorts: Object.freeze([8001, 8003]), rpcPort: 8899, anchorType: 0x03, chainTag: "SOL\0", dispositionCode: 0xeadd }),
+  ltc: Object.freeze({ id: "ltc", localRoute: "ltc.local.bridge.tomato", p2pPorts: Object.freeze([9333]), rpcPort: 9332, anchorType: 0x01, chainTag: "LTC\0", dispositionCode: 0xeadd }),
+  xmr: Object.freeze({ id: "xmr", localRoute: "xmr.local.bridge.tomato", p2pPorts: Object.freeze([18080]), rpcPort: 18081, anchorType: 0x04, chainTag: "XMR\0", dispositionCode: 0xeadd }),
+  zec: Object.freeze({ id: "zec", localRoute: "zec.local.bridge.tomato", p2pPorts: Object.freeze([8233]), rpcPort: 8232, anchorType: 0x04, chainTag: "ZEC\0", dispositionCode: 0xeadd }),
+});
+
+/**
+ * Single source of truth for Debian & Ubuntu signed APT routing across all bridges and container proxies.
+ * Resolves either an APT path (`/debian/...`, `/debian-security/...`, `/ubuntu/...`, `/ubuntu-ports/...`)
+ * or an APT hostname (`deb.debian.org`, `archive.ubuntu.com`, `apt.ubuntu.bridge.tomato`, etc.).
+ */
+export function resolveAptRoute(hostOrPath) {
+  const s = String(hostOrPath || "").trim();
+  const lower = s.toLowerCase();
+  if (lower.startsWith("/debian/") || lower.startsWith("/debian-security/")) {
+    const isSecurity = lower.startsWith("/debian-security/");
+    const cfg = RELAY_REGISTRY.debian;
+    return {
+      distro: "debian",
+      cfg,
+      dins: isSecurity ? cfg.securityDins : cfg.dins,
+      isSecurity,
+      relays: isSecurity ? cfg.securityRelays : cfg.relays,
+    };
+  }
+  if (lower.startsWith("/ubuntu/") || lower.startsWith("/ubuntu-ports/")) {
+    const isPorts = lower.startsWith("/ubuntu-ports/");
+    const cfg = RELAY_REGISTRY.ubuntu;
+    return {
+      distro: "ubuntu",
+      cfg,
+      dins: cfg.dins,
+      isSecurity: false,
+      isPorts,
+      relays: isPorts ? ["https://ports.ubuntu.com", ...cfg.relays] : cfg.relays,
+    };
+  }
+  const cleanHost = lower.replace(/^dins:\/\//, "").replace(/^https?:\/\//, "").split("/")[0].split(":")[0];
+  if (RELAY_REGISTRY.debian.allowedHosts.includes(cleanHost)) {
+    const isSecurity = cleanHost === "security.debian.org" || cleanHost === "security.debian.bridge.tomato";
+    return {
+      distro: "debian",
+      cfg: RELAY_REGISTRY.debian,
+      dins: isSecurity ? RELAY_REGISTRY.debian.securityDins : RELAY_REGISTRY.debian.dins,
+      isSecurity,
+      relays: isSecurity ? RELAY_REGISTRY.debian.securityRelays : RELAY_REGISTRY.debian.relays,
+    };
+  }
+  if (RELAY_REGISTRY.ubuntu.allowedHosts.includes(cleanHost)) {
+    const isSecurity = cleanHost === "security.ubuntu.com" || cleanHost === "security.ubuntu.bridge.tomato";
+    const isPorts = cleanHost === "ports.ubuntu.com";
+    return {
+      distro: "ubuntu",
+      cfg: RELAY_REGISTRY.ubuntu,
+      dins: isSecurity ? RELAY_REGISTRY.ubuntu.securityDins : RELAY_REGISTRY.ubuntu.dins,
+      isSecurity,
+      isPorts,
+      relays: isSecurity
+        ? RELAY_REGISTRY.ubuntu.securityRelays
+        : isPorts
+          ? ["https://ports.ubuntu.com", ...RELAY_REGISTRY.ubuntu.relays]
+          : RELAY_REGISTRY.ubuntu.relays,
+    };
+  }
+  return null;
+}
+
+export function assertSafeAptPath(pathStr, { distro = "any" } = {}) {
   const clean = String(pathStr || "").trim();
   if (!clean || clean.length > 512) throw new Error("APT repository path invalid or too long.");
   if (clean.includes("..") || clean.includes("\\") || clean.includes("?") || clean.includes("#") || /[\x00-\x20\x7f]/.test(clean)) {
     throw new Error("Refused unsafe APT repository path.");
   }
-  if (!/^\/(debian|debian-security)\/[a-zA-Z0-9._/+~-]+$/.test(clean)) {
-    throw new Error("APT path must target official /debian/ or /debian-security/ prefixes.");
+  if (distro === "debian") {
+    if (!/^\/(debian|debian-security)\/[a-zA-Z0-9._/+~-]+$/.test(clean)) {
+      throw new Error("APT path must target official /debian/ or /debian-security/ prefixes.");
+    }
+    return clean;
+  }
+  if (distro === "ubuntu") {
+    if (!/^\/(ubuntu|ubuntu-ports)\/[a-zA-Z0-9._/+~-]+$/.test(clean)) {
+      throw new Error("APT path must target official /ubuntu/ or /ubuntu-ports/ prefixes.");
+    }
+    return clean;
+  }
+  if (!/^\/(debian|debian-security|ubuntu|ubuntu-ports)\/[a-zA-Z0-9._/+~-]+$/.test(clean)) {
+    throw new Error("APT path must target official /debian/, /debian-security/, /ubuntu/, or /ubuntu-ports/ prefixes.");
   }
   return clean;
 }
@@ -316,6 +629,7 @@ export function assertSafeAptPath(pathStr) {
 export const SAFE_EVM_RPC_METHODS = new Set([
   "eth_chainId",
   "eth_blockNumber",
+  "eth_getBlockByNumber",
   "eth_gasPrice",
   "eth_maxPriorityFeePerGas",
   "eth_feeHistory",
@@ -333,8 +647,10 @@ export const SAFE_EVM_RPC_METHODS = new Set([
 export const SAFE_SOL_RPC_METHODS = new Set([
   "getHealth",
   "getSlot",
+  "getBlockTime",
   "getBalance",
   "getLatestBlockhash",
+  "getRecentPrioritizationFees",
   "getFeeForMessage",
   "getTokenAccountsByOwner",
   "getSignatureStatuses",
@@ -353,6 +669,8 @@ export const SAFE_BTC_ACTIONS = new Set([
 export const SAFE_BTC_LOCAL_METHODS = new Set([
   "getblockchaininfo",
   "getblockcount",
+  "getblockhash",
+  "getblockheader",
   "getnetworkinfo",
   "getmempoolinfo",
   "estimatesmartfee",
@@ -361,6 +679,15 @@ export const SAFE_BTC_LOCAL_METHODS = new Set([
   "testmempoolaccept",
   "validateaddress",
   "derivepq2matoaddress",
+  "getdinsinfo",
+]);
+
+export const SAFE_XMR_LOCAL_METHODS = new Set([
+  "get_info",
+  "get_block_count",
+  "get_last_block_header",
+  "get_fee_estimate",
+  "send_raw_transaction",
 ]);
 
 export function resolveBridgeDins(dinsOrChain) {
@@ -368,13 +695,16 @@ export function resolveBridgeDins(dinsOrChain) {
   if (Object.hasOwn(RELAY_REGISTRY, raw)) return RELAY_REGISTRY[raw];
   const host = normalizeTomatoHost(raw.endsWith(".tomato") ? raw : `${raw}.tomato`);
   for (const entry of Object.values(RELAY_REGISTRY)) {
-    if (entry.dins === host) return entry;
+    if (entry.dins === host || entry.securityDins === host) return entry;
   }
   if (host === "oracle.price.bridge.tomato" || host === "swap.uniswap.bridge.tomato") {
     return RELAY_REGISTRY.eth;
   }
   if (host === "apt.debian.bridge.tomato" || host === "security.debian.bridge.tomato") {
     return RELAY_REGISTRY.debian;
+  }
+  if (host === "apt.ubuntu.bridge.tomato" || host === "security.ubuntu.bridge.tomato") {
+    return RELAY_REGISTRY.ubuntu;
   }
   return null;
 }
@@ -900,7 +1230,7 @@ export function computeByzantineMedianPrice(quotes, maxSpreadBps = 250) {
 export function assertSafeBridgePayload(payload) {
   if (!payload || typeof payload !== "object") throw new Error("Bridge payload must be an object.");
   const action = String(payload.action || "");
-  if (!["catalog", "rpc", "price", "uniswap.quote", "broadcast", "apt.fetch"].includes(action)) {
+  if (!["catalog", "rpc", "price", "oracle.checkpoint", "oracle.history", "uniswap.quote", "broadcast", "apt.fetch"].includes(action)) {
     throw new Error(`Unsupported bridge action: ${action}`);
   }
   const serialized = JSON.stringify(payload);
@@ -914,17 +1244,20 @@ export function assertSafeBridgePayload(payload) {
     const chain = resolveBridgeDins(payload.chain || payload.dins);
     if (!chain) throw new Error(`Unknown bridge chain: ${payload.chain || payload.dins}`);
     const method = String(payload.method || "");
-    if (chain.family === "evm" && !SAFE_EVM_RPC_METHODS.has(method)) {
+    if ((chain.family === "evm" || chain.family === "evm_local") && !SAFE_EVM_RPC_METHODS.has(method)) {
       throw new Error(`Disallowed EVM RPC method on bridge: ${method}`);
     }
-    if (chain.family === "sol" && !SAFE_SOL_RPC_METHODS.has(method)) {
+    if ((chain.family === "sol" || chain.family === "sol_local") && !SAFE_SOL_RPC_METHODS.has(method)) {
       throw new Error(`Disallowed Solana RPC method on bridge: ${method}`);
     }
     if (chain.family === "btc" && !SAFE_BTC_ACTIONS.has(method)) {
       throw new Error(`Disallowed Bitcoin relay action on bridge: ${method}`);
     }
-    if (chain.family === "btc_local" && !SAFE_BTC_LOCAL_METHODS.has(method)) {
-      throw new Error(`Disallowed local Bitcoin Flying Tomato RPC method on bridge: ${method}`);
+    if ((chain.family === "btc_local" || chain.family === "utxo_local") && !SAFE_BTC_LOCAL_METHODS.has(method)) {
+      throw new Error(`Disallowed local UTXO full-node RPC method on bridge: ${method}`);
+    }
+    if (chain.family === "xmr_local" && !SAFE_XMR_LOCAL_METHODS.has(method)) {
+      throw new Error(`Disallowed local Monero full-node RPC method on bridge: ${method}`);
     }
   }
   return true;

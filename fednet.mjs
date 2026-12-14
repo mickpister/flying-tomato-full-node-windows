@@ -51,11 +51,14 @@ import {
   GENESIS_FLOOR_MS,
   MERKLE_GENESIS_ROOT,
   buildDagMerkleTree,
+  decodeEpochCheckpoint,
   dinsDagKeys,
+  verifyEpochCheckpoint,
   verifyEpochKeyringCert,
   verifyPgpKeyBlockOuter,
   verifyPublicDinsListing,
 } from "./dins-cert.mjs";
+import { verifyOracleCheckpoint, verifyOracleObservation } from "./oracle.mjs";
 
 const DEST_RE = /^[A-Za-z0-9~-]{100,2048}={0,3}$/;
 export const destOk = (dest) => typeof dest === "string" && DEST_RE.test(dest);
@@ -309,6 +312,35 @@ export function createFederation(opts) {
     keys: (b) => [b.tk],
     owner: (b) => b.tkPub,
     newer: (a, b) => a.ts > b.ts,
+  });
+  registerKind("ledger-ckpt", {
+    verify: (b) => {
+      if (!b || typeof b !== "object") return false;
+      const ckpt = typeof b.rawHex === "string" ? decodeEpochCheckpoint(b.rawHex) : b;
+      if (!ckpt) return false;
+      return verifyEpochCheckpoint(ckpt, { verifyPow: b.verifyPow !== false, minQuorumSigs: 1 }).ok;
+    },
+    keys: (b) => {
+      const ckpt = typeof b.rawHex === "string" ? decodeEpochCheckpoint(b.rawHex) : b;
+      return ckpt ? [`epoch:${ckpt.epoch30}`] : [];
+    },
+    owner: (b) => {
+      const ckpt = typeof b.rawHex === "string" ? decodeEpochCheckpoint(b.rawHex) : b;
+      return ckpt?.attestations?.[0]?.signerEdPub || null;
+    },
+    newer: (a, b) => ((a.attestations?.length || 0) > (b.attestations?.length || 0)),
+  });
+  registerKind("oracle-obs", {
+    verify: (b) => verifyOracleObservation(b).ok,
+    keys: (b) => [`obs:${b.epoch30}:${b.nodeEdPub}`],
+    owner: (b) => b.nodeEdPub,
+    newer: () => false,
+  });
+  registerKind("oracle-ckpt", {
+    verify: (b) => verifyOracleCheckpoint(b, { minQuorum: 1 }).ok,
+    keys: (b) => [`oracle:${b.epoch30}`],
+    owner: (b) => b.attestations?.[0]?.signerEdPub || null,
+    newer: (a, b) => (a.attestations?.length || 0) > (b.attestations?.length || 0),
   });
 
   const keyList = (spec, body) => spec.keys(body).map(String);
@@ -658,8 +690,10 @@ export function createFederation(opts) {
   }
 
   function orderedEntryIds() {
+    // Canonical ascending 32-byte entryId sort guarantees every synced peer computes the exact same
+    // RFC-6962 merkleRoot (byte-identical to bitcoin-flying-tomato ComputeCanonicalDagEpochRoot).
     return [...byId.values()]
-      .sort((a, b) => (a.seq !== b.seq ? a.seq - b.seq : a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
       .map((e) => e.id);
   }
 
@@ -1183,6 +1217,24 @@ export function createFederation(opts) {
     get,
     pathOf,
     merkle: merkleProofOf,
+    canonicalDagRoot: () => ({
+      root: merkleTree().root,
+      count: merkleTree().count,
+      anchor: GENESIS_ANCHOR,
+    }),
+    latestLedgerCheckpoint: () => {
+      let best = null;
+      for (const e of byId.values()) {
+        if (!e.live || e.kind !== "ledger-ckpt" || !e.body) continue;
+        const ep = Number(e.body.epoch30 ?? decodeEpochCheckpoint(e.body.rawHex)?.epoch30 ?? -1);
+        if (!best || ep > best.epoch30) best = { epoch30: ep, id: e.id, record: e.body, seen: e.seen };
+      }
+      return best;
+    },
+    ledgerCheckpoint: (epoch30) => {
+      const e = live("ledger-ckpt", `epoch:${Math.floor(Number(epoch30))}`);
+      return e ? { epoch30: Math.floor(Number(epoch30)), id: e.id, record: e.body, seen: e.seen } : null;
+    },
     entryFirstSeen,
     publicDinsDirectory,
     nodeChain,

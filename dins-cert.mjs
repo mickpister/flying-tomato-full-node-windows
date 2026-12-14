@@ -2118,3 +2118,408 @@ export function verifyPublicDinsListing(listing, { now = Date.now(), maxSkewMs =
   };
 }
 
+// ------------------------------------------------ 30-Minute Multi-Chain Epoch Checkpoints (FT-LEDGER-CKPT-v1 / "FTCK")
+// 100% byte-identical wire format & cryptographic semantics to bitcoin-flying-tomato/src/dins.cpp.
+
+export const CKPT_EPOCH_MS = 1_800_000; // 30 minutes = 1,800,000 ms
+export const CKPT_VERSION = 1;
+export const CKPT_MAX_ANCHORS = 16;
+export const CKPT_MAX_PROOF_LEN = 1024;
+export const CKPT_MAX_SIGS = 64;
+export const CKPT_MAGIC = Uint8Array.of(0x46, 0x54, 0x43, 0x4b); // "FTCK"
+
+export const CHAIN_ANCHOR_TYPES = Object.freeze({
+  UTXO_POW: 0x01,       // Bitcoin / Litecoin / Dogecoin: 1..11 x 80B headers (PoW + MTP(11))
+  EVM_BEACON_POS: 0x02, // Ethereum Beacon + L2 roots: slot(8) || state(32) || l2Root(32) || bits(64) || blsSig(96)
+  SOLANA_BFT: 0x03,     // Solana: parent_slot(8) || bank_hash(32)
+  GENERIC_LEDGER: 0x04, // Monero / Zcash / pluggable: work_or_round(32)
+});
+
+export function epoch30Of(tMs = Date.now()) {
+  const n = Math.floor(Number(tMs));
+  return n >= GENESIS_FLOOR_MS ? Math.floor((n - GENESIS_FLOOR_MS) / CKPT_EPOCH_MS) : 0;
+}
+
+export function epoch30StartMs(epoch30) {
+  return GENESIS_FLOOR_MS + Math.max(0, Math.floor(Number(epoch30))) * CKPT_EPOCH_MS;
+}
+
+export function epoch30EndMs(epoch30) {
+  return epoch30StartMs(epoch30) + CKPT_EPOCH_MS;
+}
+
+function u16be(n) {
+  const b = new Uint8Array(2);
+  b[0] = (n >>> 8) & 0xff;
+  b[1] = n & 0xff;
+  return b;
+}
+
+function u32be(n) {
+  const b = new Uint8Array(4);
+  b[0] = (n >>> 24) & 0xff;
+  b[1] = (n >>> 16) & 0xff;
+  b[2] = (n >>> 8) & 0xff;
+  b[3] = n & 0xff;
+  return b;
+}
+
+function u64be(v) {
+  const b = new Uint8Array(8);
+  let x = BigInt(v);
+  for (let i = 7; i >= 0; i--) {
+    b[i] = Number(x & 0xffn);
+    x >>= 8n;
+  }
+  return b;
+}
+
+function readU16be(buf, off) {
+  return (buf[off] << 8) | buf[off + 1];
+}
+
+function readU32be(buf, off) {
+  return ((buf[off] << 24) | (buf[off + 1] << 16) | (buf[off + 2] << 8) | buf[off + 3]) >>> 0;
+}
+
+function readU32le(buf, off) {
+  return (buf[off] | (buf[off + 1] << 8) | (buf[off + 2] << 16) | (buf[off + 3] << 24)) >>> 0;
+}
+
+function readU64be(buf, off) {
+  let x = 0n;
+  for (let i = 0; i < 8; i++) x = (x << 8n) | BigInt(buf[off + i]);
+  return Number(x);
+}
+
+function cmpBytes(a, b) {
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i++) {
+    if (a[i] !== b[i]) return a[i] - b[i];
+  }
+  return a.length - b.length;
+}
+
+function toTag4(tag) {
+  if (tag instanceof Uint8Array && tag.length === 4) return tag;
+  const s = String(tag || "");
+  const raw = utf8ToBytes(s);
+  const out = new Uint8Array(4);
+  out.set(raw.slice(0, 4), 0);
+  return out;
+}
+
+function toBytes32(v, label) {
+  if (v instanceof Uint8Array && v.length === 32) return v;
+  if (isHex(v, 32)) return hexToBytes(v);
+  throw new Error(`${label} must be 32 bytes or 64-char hex.`);
+}
+
+function toProofBytes(v) {
+  if (v instanceof Uint8Array) return v;
+  if (typeof v === "string" && /^[0-9a-fA-F]*$/.test(v) && v.length % 2 === 0) return hexToBytes(v);
+  throw new Error("Chain anchor proof must be Uint8Array or hex string.");
+}
+
+function decodeCompactTargetBE(nbits) {
+  const out = new Uint8Array(32);
+  const exponent = (nbits >>> 24) & 0xff;
+  const mantissa = nbits & 0x007fffff;
+  if ((nbits & 0x00800000) !== 0 && mantissa !== 0) return null;
+  if (mantissa === 0 || exponent > 34) return null;
+  if (exponent <= 3) {
+    const shifted = mantissa >>> (8 * (3 - exponent));
+    if (shifted === 0) return null;
+    out[29] = (shifted >>> 16) & 0xff;
+    out[30] = (shifted >>> 8) & 0xff;
+    out[31] = shifted & 0xff;
+    return out;
+  }
+  const shiftBytes = exponent - 3;
+  for (let b = 0; b < 3; b++) {
+    const byteVal = (mantissa >>> (8 * b)) & 0xff;
+    if (byteVal === 0) continue;
+    const posFromLsb = shiftBytes + b;
+    if (posFromLsb >= 32) return null;
+    out[31 - posFromLsb] = byteVal;
+  }
+  return out;
+}
+
+/**
+ * Canonical sorted RFC-6962 binary Merkle tree over 32-byte DAG entry IDs with Leaf 0 permanently
+ * pinned to MERKLE_GENESIS_ROOT. Order-independent across peers & byte-identical to C++ ComputeCanonicalDagEpochRoot().
+ */
+export function buildCanonicalEpochMerkleTree(entryIds = [], { anchorRoot = MERKLE_GENESIS_ROOT } = {}) {
+  const unique = new Set();
+  for (const raw of Array.isArray(entryIds) ? entryIds : []) {
+    const id = String(raw || "").toLowerCase();
+    if (!isHex(id, 32) || id === anchorRoot) continue;
+    unique.add(id);
+  }
+  const sorted = [...unique].sort(); // Lowercase 64-char hex lexicographical === unsigned 32-byte ascending order!
+  return buildDagMerkleTree(sorted, { anchorRoot });
+}
+
+/** Chain accumulator: SHA-256("flying-tomato/ledger-ckpt-acc/v1" || prevAcc || u64_be(epoch30) || dagEpochRoot). */
+export function computeDagChainAccumulator(prevAcc, epoch30, dagEpochRoot) {
+  const prevBytes = toBytes32(prevAcc, "prevAcc");
+  const rootBytes = toBytes32(dagEpochRoot, "dagEpochRoot");
+  return bytesToHex(
+    sha256(concatBytes(utf8ToBytes("flying-tomato/ledger-ckpt-acc/v1"), prevBytes, u64be(epoch30), rootBytes)),
+  );
+}
+
+/** Standalone UTXO PoW + linkage + exact MTP(11) verifier (0x01 UTXO_POW). Byte-identical to C++ VerifyUtxoPowAnchor(). */
+export function verifyUtxoPowAnchor(anchor, { verifyPow = true } = {}) {
+  const fail = (reason) => ({ ok: false, reason });
+  try {
+    if (Number(anchor?.anchorType) !== CHAIN_ANCHOR_TYPES.UTXO_POW) return fail("anchor is not UTXO_POW");
+    const proof = toProofBytes(anchor.proof);
+    if (proof.length === 0) return fail("empty UTXO_POW proof");
+    const headerCount = proof[0];
+    if (headerCount === 0 || headerCount > 11) return fail("UTXO_POW header_count must be 1..11");
+    if (proof.length !== 1 + headerCount * 80) return fail("UTXO_POW proof byte length mismatch");
+
+    const timestamps = [];
+    let prevHash = null;
+    for (let i = 0; i < headerCount; i++) {
+      const hdr = proof.subarray(1 + i * 80, 1 + (i + 1) * 80);
+      const curHash = sha256(sha256(hdr));
+      if (i > 0) {
+        if (cmpBytes(hdr.subarray(4, 36), prevHash) !== 0) {
+          return fail("UTXO_POW broken prevBlockHash linkage");
+        }
+      }
+      if (verifyPow) {
+        const nbits = readU32le(hdr, 72);
+        const targetBe = decodeCompactTargetBE(nbits);
+        if (!targetBe) return fail("UTXO_POW invalid compact nBits target");
+        const hashBe = new Uint8Array(32);
+        for (let b = 0; b < 32; b++) hashBe[b] = curHash[31 - b];
+        if (cmpBytes(hashBe, targetBe) > 0) {
+          return fail("UTXO_POW header hash exceeds PoW target");
+        }
+      }
+      timestamps.push(readU32le(hdr, 68));
+      prevHash = curHash;
+    }
+    const tipBytes = toBytes32(anchor.tipHash, "tipHash");
+    if (cmpBytes(prevHash, tipBytes) !== 0) {
+      return fail("UTXO_POW tip_hash does not match final header SHA256d");
+    }
+    timestamps.sort((a, b) => a - b);
+    const computedMtp = timestamps[Math.floor(timestamps.length / 2)];
+    if (computedMtp !== Number(anchor.medianTimeSec)) {
+      return fail("UTXO_POW median_time_sec does not match computed MTP");
+    }
+    return { ok: true, headerCount, computedMtp };
+  } catch (err) {
+    return fail(err instanceof Error ? err.message : "UTXO_POW verification error");
+  }
+}
+
+function anchorCompare(a, b) {
+  if (Number(a.anchorType) !== Number(b.anchorType)) return Number(a.anchorType) - Number(b.anchorType);
+  return cmpBytes(toTag4(a.chainTag), toTag4(b.chainTag));
+}
+
+export function encodeEpochCheckpointBody(ckpt) {
+  const anchors = Array.isArray(ckpt.chainAnchors) ? ckpt.chainAnchors : [];
+  const parts = [
+    CKPT_MAGIC,
+    Uint8Array.of(Number(ckpt.version ?? CKPT_VERSION)),
+    u64be(ckpt.epoch30),
+    u64be(ckpt.tStartMs),
+    u64be(ckpt.tEndMs),
+    toBytes32(ckpt.prevCkptHash, "prevCkptHash"),
+    toBytes32(ckpt.dagEpochRoot, "dagEpochRoot"),
+    u32be(Number(ckpt.dagEntryCount)),
+    toBytes32(ckpt.dagChainAcc, "dagChainAcc"),
+    Uint8Array.of(anchors.length),
+  ];
+  for (const a of anchors) {
+    const proof = toProofBytes(a.proof);
+    parts.push(
+      Uint8Array.of(Number(a.anchorType)),
+      toTag4(a.chainTag),
+      u64be(a.tipHeight),
+      toBytes32(a.tipHash, "tipHash"),
+      u64be(a.medianTimeSec),
+      u16be(proof.length),
+      proof,
+    );
+  }
+  return concatBytes(...parts);
+}
+
+export function computeEpochCheckpointHash(ckpt) {
+  const body = encodeEpochCheckpointBody(ckpt);
+  return bytesToHex(sha256(concatBytes(utf8ToBytes("flying-tomato/ledger-ckpt/v1"), body)));
+}
+
+export function encodeEpochCheckpoint(ckpt) {
+  const body = encodeEpochCheckpointBody(ckpt);
+  const atts = Array.isArray(ckpt.attestations) ? ckpt.attestations : [];
+  const parts = [body, Uint8Array.of(atts.length)];
+  for (const att of atts) {
+    parts.push(toBytes32(att.signerEdPub, "signerEdPub"));
+    const sig = att.edSig instanceof Uint8Array ? att.edSig : hexToBytes(String(att.edSig || ""));
+    if (sig.length !== 64) throw new Error("Checkpoint attestation edSig must be 64 bytes.");
+    parts.push(sig);
+  }
+  return concatBytes(...parts);
+}
+
+export function decodeEpochCheckpoint(rawBytes) {
+  const raw = rawBytes instanceof Uint8Array ? rawBytes : hexToBytes(String(rawBytes || ""));
+  let pos = 0;
+  const need = (n) => pos <= raw.length && n <= raw.length - pos;
+  if (!need(4 + 1 + 8 + 8 + 8 + 32 + 32 + 4 + 32 + 1)) return null;
+  if (cmpBytes(raw.subarray(0, 4), CKPT_MAGIC) !== 0) return null;
+  pos += 4;
+  const version = raw[pos++];
+  if (version !== CKPT_VERSION) return null;
+  const epoch30 = readU64be(raw, pos); pos += 8;
+  const tStartMs = readU64be(raw, pos); pos += 8;
+  const tEndMs = readU64be(raw, pos); pos += 8;
+  const prevCkptHash = bytesToHex(raw.subarray(pos, pos + 32)); pos += 32;
+  const dagEpochRoot = bytesToHex(raw.subarray(pos, pos + 32)); pos += 32;
+  const dagEntryCount = readU32be(raw, pos); pos += 4;
+  const dagChainAcc = bytesToHex(raw.subarray(pos, pos + 32)); pos += 32;
+
+  const anchorCount = raw[pos++];
+  if (anchorCount === 0 || anchorCount > CKPT_MAX_ANCHORS) return null;
+  const chainAnchors = [];
+  for (let i = 0; i < anchorCount; i++) {
+    if (!need(1 + 4 + 8 + 32 + 8 + 2)) return null;
+    const anchorType = raw[pos++];
+    const chainTag = new TextDecoder().decode(raw.subarray(pos, pos + 4)); pos += 4;
+    const tipHeight = readU64be(raw, pos); pos += 8;
+    const tipHash = bytesToHex(raw.subarray(pos, pos + 32)); pos += 32;
+    const medianTimeSec = readU64be(raw, pos); pos += 8;
+    const proofLen = readU16be(raw, pos); pos += 2;
+    if (proofLen > CKPT_MAX_PROOF_LEN || !need(proofLen)) return null;
+    const proof = bytesToHex(raw.subarray(pos, pos + proofLen)); pos += proofLen;
+    chainAnchors.push({ anchorType, chainTag, tipHeight, tipHash, medianTimeSec, proof });
+  }
+
+  if (!need(1)) return null;
+  const sigCount = raw[pos++];
+  if (sigCount > CKPT_MAX_SIGS || !need(sigCount * 96)) return null;
+  const attestations = [];
+  for (let i = 0; i < sigCount; i++) {
+    const signerEdPub = bytesToHex(raw.subarray(pos, pos + 32)); pos += 32;
+    const edSig = bytesToHex(raw.subarray(pos, pos + 64)); pos += 64;
+    attestations.push({ signerEdPub, edSig });
+  }
+  if (pos !== raw.length) return null;
+  return {
+    version,
+    epoch30,
+    tStartMs,
+    tEndMs,
+    prevCkptHash,
+    dagEpochRoot,
+    dagEntryCount,
+    dagChainAcc,
+    chainAnchors,
+    attestations,
+  };
+}
+
+export function signEpochCheckpoint(ckpt, signerEdSecretHex, signerEdPubHex) {
+  if (!isHex(signerEdSecretHex, 32) || !isValidEdPub(signerEdPubHex)) {
+    throw new Error("Invalid Ed25519 signer keys for EpochCheckpointV1.");
+  }
+  const hashBytes = hexToBytes(computeEpochCheckpointHash(ckpt));
+  const sk = hexToBytes(signerEdSecretHex);
+  try {
+    const edSig = bytesToHex(ed25519.sign(hashBytes, sk));
+    return { signerEdPub: signerEdPubHex.toLowerCase(), edSig };
+  } finally {
+    sk.fill(0);
+  }
+}
+
+export function verifyEpochCheckpoint(ckpt, { verifyPow = true, minQuorumSigs = 0 } = {}) {
+  const fail = (reason) => ({ ok: false, reason });
+  try {
+    if (!ckpt || typeof ckpt !== "object") return fail("Missing checkpoint object.");
+    if (Number(ckpt.version) !== CKPT_VERSION) return fail("Unsupported checkpoint version.");
+    if (Number(ckpt.tStartMs) !== epoch30StartMs(ckpt.epoch30) || Number(ckpt.tEndMs) !== epoch30EndMs(ckpt.epoch30)) {
+      return fail("Checkpoint timestamps do not match 30-minute epoch30 window.");
+    }
+    if (!Number.isInteger(ckpt.dagEntryCount) || ckpt.dagEntryCount < 1) {
+      return fail("dagEntryCount must be >= 1 (Leaf 0 genesis anchor).");
+    }
+    const anchors = Array.isArray(ckpt.chainAnchors) ? ckpt.chainAnchors : [];
+    if (anchors.length === 0 || anchors.length > CKPT_MAX_ANCHORS) {
+      return fail("chainAnchors count must be 1..16.");
+    }
+
+    const anchorTimesSec = [];
+    for (let i = 0; i < anchors.length; i++) {
+      const a = anchors[i];
+      if (i > 0 && anchorCompare(anchors[i - 1], a) >= 0) {
+        return fail("chainAnchors must be strictly sorted ascending and unique.");
+      }
+      const proof = toProofBytes(a.proof);
+      if (proof.length > CKPT_MAX_PROOF_LEN) return fail("Chain anchor proof exceeds 1024 B.");
+      const t = Number(a.anchorType);
+      if (t === CHAIN_ANCHOR_TYPES.UTXO_POW) {
+        const res = verifyUtxoPowAnchor(a, { verifyPow });
+        if (!res.ok) return res;
+      } else if (t === CHAIN_ANCHOR_TYPES.EVM_BEACON_POS) {
+        if (proof.length !== 232) return fail("EVM_BEACON_POS proof must be exactly 232 bytes.");
+      } else if (t === CHAIN_ANCHOR_TYPES.SOLANA_BFT) {
+        if (proof.length !== 40) return fail("SOLANA_BFT proof must be exactly 40 bytes.");
+      } else if (t === CHAIN_ANCHOR_TYPES.GENERIC_LEDGER) {
+        if (proof.length !== 32) return fail("GENERIC_LEDGER proof must be exactly 32 bytes.");
+      } else {
+        return fail("Unknown chain anchor type.");
+      }
+      if (Number(a.medianTimeSec) > 0) anchorTimesSec.push(Number(a.medianTimeSec));
+    }
+
+    if (anchorTimesSec.length > 0) {
+      anchorTimesSec.sort((x, y) => x - y);
+      const medianChainSec = anchorTimesSec[Math.floor(anchorTimesSec.length / 2)];
+      const tStartSec = Math.floor(Number(ckpt.tStartMs) / 1000);
+      const tEndSec = Math.floor(Number(ckpt.tEndMs) / 1000);
+      const MAX_CLOCK_DRIFT_SEC = 7200;
+      if (medianChainSec + MAX_CLOCK_DRIFT_SEC < tStartSec || medianChainSec > tEndSec + MAX_CLOCK_DRIFT_SEC) {
+        return fail("Multi-chain median time outside +/- 7200s epoch window.");
+      }
+    }
+
+    const atts = Array.isArray(ckpt.attestations) ? ckpt.attestations : [];
+    if (atts.length < minQuorumSigs) return fail("Insufficient checkpoint quorum signatures.");
+    if (atts.length > CKPT_MAX_SIGS) return fail("Too many checkpoint attestations.");
+
+    const ckptHashHex = computeEpochCheckpointHash(ckpt);
+    const ckptHashBytes = hexToBytes(ckptHashHex);
+    for (let i = 0; i < atts.length; i++) {
+      const att = atts[i];
+      if (!isValidEdPub(att.signerEdPub) || !isHex(att.edSig, 64)) {
+        return fail("Malformed checkpoint attestation signer or signature.");
+      }
+      if (i > 0 && String(atts[i - 1].signerEdPub).toLowerCase() >= String(att.signerEdPub).toLowerCase()) {
+        return fail("Attestations must be strictly sorted ascending by unique signerEdPub.");
+      }
+      if (!verifyEd(ckptHashBytes, att.edSig, att.signerEdPub)) {
+        return fail("Invalid Ed25519 checkpoint attestation signature.");
+      }
+    }
+    return {
+      ok: true,
+      epoch30: ckpt.epoch30,
+      ckptHash: ckptHashHex,
+      anchoredChains: anchors.length,
+      quorumSigs: atts.length,
+    };
+  } catch (err) {
+    return fail(err instanceof Error ? err.message : "Checkpoint verification error.");
+  }
+}
+

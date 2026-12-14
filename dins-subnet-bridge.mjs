@@ -26,8 +26,10 @@ import net from "node:net";
 import path from "node:path";
 import { isHex } from "./contract.mjs";
 import {
+  SOVEREIGN_SIDECAR_PROFILES,
   assertSafeAptPath,
   openBridgeResponse,
+  resolveAptRoute,
   sealBridgeRequest,
 } from "./dins-bridge.mjs";
 import {
@@ -241,14 +243,15 @@ export function createDinsAptProxy({
   }
   const stats = { requests: 0, fulfilled: 0, blocked: 0, failovers: 0, bytesTransferred: 0, lastPath: "" };
 
-  async function dispatchSealedApt(aptPath, peerFn, sendFn) {
+  async function dispatchSealedApt(aptPath, route, peerFn, sendFn) {
     const bridgePeer = await peerFn();
     const { envelope, session } = sealBridgeRequest({
-      dins: "apt.debian.bridge.tomato",
-      chain: "debian",
+      dins: route.dins,
+      chain: route.distro,
       payload: {
         action: "apt.fetch",
         path: aptPath,
+        distro: route.distro,
         dispositionCode: DISPOSITION_CODES.active,
       },
       bridgeEdPub: bridgePeer.edPub,
@@ -265,21 +268,23 @@ export function createDinsAptProxy({
     if (req.method !== "GET" && req.method !== "HEAD") {
       stats.blocked += 1;
       res.writeHead(405, { "content-type": "text/plain" });
-      res.end("DINS-APT proxy allows GET/HEAD Debian repository requests only.\n");
+      res.end("DINS-APT proxy allows GET/HEAD Debian/Ubuntu repository requests only.\n");
       return;
     }
 
     let aptPath = "";
+    let aptRoute = null;
     try {
       const rawUrl = String(req.url || "");
       const parsed = rawUrl.startsWith("http://") || rawUrl.startsWith("https://")
         ? new URL(rawUrl)
         : new URL(rawUrl, "http://deb.debian.org");
-      const h = parsed.hostname.toLowerCase();
-      if (!["deb.debian.org", "security.debian.org", "ftp.debian.org", "apt.debian.bridge.tomato"].includes(h)) {
-        throw new Error(`Disallowed APT upstream host: ${h}`);
+      const hostRoute = resolveAptRoute(parsed.hostname);
+      if (!hostRoute) {
+        throw new Error(`Disallowed APT upstream host: ${parsed.hostname.toLowerCase()}`);
       }
-      aptPath = assertSafeAptPath(parsed.pathname);
+      aptPath = assertSafeAptPath(parsed.pathname, { distro: hostRoute.distro });
+      aptRoute = resolveAptRoute(aptPath) || hostRoute;
     } catch (err) {
       stats.blocked += 1;
       res.writeHead(403, { "content-type": "text/plain" });
@@ -290,11 +295,11 @@ export function createDinsAptProxy({
     let opened;
     let routeVia = "local-exit-vpn";
     try {
-      opened = await dispatchSealedApt(aptPath, getBridgePeer, sendBridgeEnvelope);
+      opened = await dispatchSealedApt(aptPath, aptRoute, getBridgePeer, sendBridgeEnvelope);
     } catch (primaryErr) {
       if (typeof getPublicFallbackPeer === "function" && typeof sendPublicFallbackEnvelope === "function") {
         try {
-          opened = await dispatchSealedApt(aptPath, getPublicFallbackPeer, sendPublicFallbackEnvelope);
+          opened = await dispatchSealedApt(aptPath, aptRoute, getPublicFallbackPeer, sendPublicFallbackEnvelope);
           routeVia = "public-exit-pool-failover";
           stats.failovers += 1;
         } catch (fbErr) {
@@ -318,7 +323,8 @@ export function createDinsAptProxy({
     res.writeHead(200, {
       "content-type": String(opened?.result?.contentType || "application/octet-stream"),
       "content-length": body.length,
-      "x-ft-dins-route": "apt.debian.bridge.tomato",
+      "x-ft-dins-route": aptRoute.dins,
+      "x-ft-apt-distro": aptRoute.distro,
       "x-ft-exit-via": routeVia,
       "x-ft-pq-group": String(opened?.tls?.ecdhCurve || "X25519MLKEM768"),
       "x-ft-sha256": String(opened?.result?.sha256 || ""),
@@ -341,6 +347,65 @@ export function createDinsAptProxy({
     stop() {
       return new Promise((resolve) => server.close(() => resolve()));
     },
+  };
+}
+
+/**
+ * Universal Sovereign Full-Node Sidecar Orientation Builder (`ft-node-orient`):
+ * Wraps ANY unmodified cryptocurrency full node (Ethereum Reth/Geth+Beacon, Base, Arbitrum,
+ * Optimism, Polygon, Solana Agave/Firedancer, Litecoin, Monero, Zcash, or Bitcoin) inside
+ * Flying Tomato's hidden `0xeadd` MINER/VALIDATOR WFQ orientation with zero clearnet IP leakage
+ * and private-by-default (`dinsRelay: false`, `publicSearchable: false`) isolation.
+ */
+export function buildSovereignNodeSidecar({
+  chainId = "eth",
+  rootSeed,
+  networkId = "mainnet",
+  nodePub,
+  handle = "",
+  dinsRelay = false,
+  publicSearchable = false,
+}) {
+  const key = String(chainId || "").trim().toLowerCase();
+  const profile = SOVEREIGN_SIDECAR_PROFILES[key];
+  if (!profile) {
+    throw new Error(`Unknown sovereign full-node sidecar chain: ${chainId}`);
+  }
+  const relayOptIn = Boolean(dinsRelay);
+  const searchableOptIn = relayOptIn && Boolean(publicSearchable);
+  const guestPorts = [
+    ...profile.p2pPorts.map((p, idx) => ({ svc: `p2p-${idx}`, guestPort: p, proto: "tcp" })),
+    { svc: "rpc-local", guestPort: profile.rpcPort, proto: "tcp" },
+    ...(profile.beaconPort ? [{ svc: "beacon-cl", guestPort: profile.beaconPort, proto: "tcp" }] : []),
+  ];
+  const portMap = buildContainerPortMap({
+    rootSeed,
+    networkId,
+    nodePub,
+    vmLabel: `node-${profile.id}`,
+    handle,
+    guestPorts,
+  });
+  return {
+    chain: profile.id,
+    localRoute: profile.localRoute,
+    anchorType: profile.anchorType,
+    chainTag: profile.chainTag,
+    // Hidden 0xeadd MINER/VALIDATOR local-only disposition (NEVER published on the wire)
+    hiddenDisposition: DISPOSITION_CODES.miner,
+    dispositionPubliclyHidden: true,
+    dinsRelayOptIn: relayOptIn,
+    publicSearchable: searchableOptIn,
+    requireExitVpnForClearnetSync: true,
+    requireExitVpnForLocalBridge: false,
+    garlicMandatory: true,
+    zeroHostPortsExposed: true,
+    guestIp: portMap.guestIp,
+    mappings: portMap.mappings.map((m) => ({
+      ...m,
+      dispositionCode: DISPOSITION_CODES.miner,
+      publicSearchable: searchableOptIn,
+    })),
   };
 }
 

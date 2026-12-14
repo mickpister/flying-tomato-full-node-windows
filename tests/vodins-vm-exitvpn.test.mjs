@@ -247,9 +247,12 @@ test("Fail-Closed Exit VPN: blocks clearnet without VPN, sanitizes OpenVPN/WireG
 
 test("DINS Cryptographic Subnets & Live apt.debian.bridge.tomato PQ Tunnel Proxy (same X25519+ML-KEM-768 protocol as crypto)", async () => {
   assert.equal(resolveBridgeDins("apt.debian.bridge.tomato")?.id, "debian");
+  assert.equal(resolveBridgeDins("apt.ubuntu.bridge.tomato")?.id, "ubuntu");
   assert.equal(assertSafeAptPath("/debian/dists/bookworm/InRelease"), "/debian/dists/bookworm/InRelease");
+  assert.equal(assertSafeAptPath("/ubuntu/dists/noble/InRelease"), "/ubuntu/dists/noble/InRelease");
   assert.throws(() => assertSafeAptPath("/debian/../../etc/passwd"), /unsafe APT/i);
-  assert.throws(() => assertSafeAptPath("/ubuntu/dists/noble/InRelease"), /official \/debian\//i);
+  assert.throws(() => assertSafeAptPath("/ubuntu/dists/noble/InRelease", { distro: "debian" }), /official \/debian\//i);
+  assert.throws(() => assertSafeAptPath("/arch/extra/os/x86_64/extra.db"), /official \/debian\//i);
 
   const actor = makeActor("555-019-1234");
   const portMap = buildContainerPortMap({

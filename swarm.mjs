@@ -306,9 +306,10 @@ export function rarest(counts, have) {
   return best;
 }
 
-export function nextRate(kbps, depth) {
+export function nextRate(kbps, depth, { maxKbps = 256 } = {}) {
+  const cap = Math.max(256, Math.min(65536, Math.floor(Number(maxKbps) || 256)));
   if (depth > 8) return { kbps: Math.max(8, Math.floor(kbps * 0.5)), slow: true };
-  if (depth < 2) return { kbps: Math.min(256, Math.ceil(kbps * 1.25)), slow: false };
+  if (depth < 2) return { kbps: Math.min(cap, Math.ceil(kbps * 1.25)), slow: false };
   return { kbps, slow: false };
 }
 

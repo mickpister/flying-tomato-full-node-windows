@@ -270,6 +270,10 @@ Callers arrive over I2P, so this node cannot tell one caller from another. Stati
 | `ks-find` | 120 | 2 |
 | `dins-bind` | 60 | 1 |
 | `dins-resolve` | 120 | 2 |
+| `discover-ckpt` | 120 | 2 |
+| `discover-ckpt-submit` | 12 | 0.2 |
+| `discover-oracle` | 120 | 2 |
+| `discover-oracle-gossip` | 30 | 0.5 |
 | `anon-beat` | 240 | 4 |
 | `anon-new` | 60 | 1 |
 | `discover-online` | 120 | 2 |
